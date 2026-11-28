@@ -613,7 +613,7 @@ function ManageServicesContent() {
                                     {/* Top-Right Action Buttons: Edit & Delete */}
                                     <div className="absolute top-5 right-5 z-20 flex items-center gap-2">
                                       <Link
-                                        href={`/admin/manage-services/edit?id=${srv.id}&parent=${subCat.slug}`}
+                                        href={`/admin/manage-solusions/edit?id=${srv.id}&parent=${subCat.slug}`}
                                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-blue-600 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 shadow-md transition-all active:scale-95"
                                         title="Edit this Sub-Service"
                                       >

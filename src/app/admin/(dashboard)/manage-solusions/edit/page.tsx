@@ -368,7 +368,7 @@ function EditSubServiceContent() {
       setNotification({ type: "success", message: "Sub-Service updated successfully!" });
       setTimeout(() => {
         const cat = formData.category ? `?category=${formData.category}` : "";
-        router.push(`/admin/manage-services${cat}`);
+        router.push(`/admin/manage-solusions${cat}`);
       }, 800);
     } catch (err: any) {
       setNotification({ type: "error", message: err.message || "Failed to save changes" });
@@ -392,7 +392,7 @@ function EditSubServiceContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-lg">
         <div className="flex items-center gap-3">
           <Link
-            href={`/admin/manage-services${formData.category ? `?category=${formData.category}` : ""}`}
+            href={`/admin/manage-solusions${formData.category ? `?category=${formData.category}` : ""}`}
             className="w-10 h-10 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center border border-slate-700 transition-colors"
             title="Back to Manage Solutions"
           >
@@ -413,7 +413,7 @@ function EditSubServiceContent() {
 
         <div className="flex items-center gap-2.5 self-end sm:self-center">
           <Link
-            href={`/admin/manage-services${formData.category ? `?category=${formData.category}` : ""}`}
+            href={`/admin/manage-solusions${formData.category ? `?category=${formData.category}` : ""}`}
             className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 transition-colors"
           >
             Cancel

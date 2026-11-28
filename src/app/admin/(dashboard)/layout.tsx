@@ -93,7 +93,7 @@ function AdminDashboardLayoutContent({
   const manageServicesChildren = [
     {
       label: "Mechanical Solutions",
-      href: "/admin/manage-services?category=mechanical",
+      href: "/admin/manage-solusions?category=mechanical",
       categoryKey: "mechanical",
       icon: FaSnowflake,
       iconColor: "text-sky-400",
@@ -101,7 +101,7 @@ function AdminDashboardLayoutContent({
     },
     {
       label: "Electrical Solutions",
-      href: "/admin/manage-services?category=electrical",
+      href: "/admin/manage-solusions?category=electrical",
       categoryKey: "electrical",
       icon: FaBolt,
       iconColor: "text-amber-400",
@@ -109,7 +109,7 @@ function AdminDashboardLayoutContent({
     },
     {
       label: "Plumbing Solutions",
-      href: "/admin/manage-services?category=plumbing",
+      href: "/admin/manage-solusions?category=plumbing",
       categoryKey: "plumbing",
       icon: FaWater,
       iconColor: "text-cyan-400",
@@ -126,7 +126,7 @@ function AdminDashboardLayoutContent({
     },
     {
       label: "Manage Solutions",
-      href: "/admin/manage-services",
+      href: "/admin/manage-solusions",
       icon: FaCogs,
       badge: "3",
       isDropdown: true,
@@ -266,7 +266,7 @@ function AdminDashboardLayoutContent({
             const Icon = item.icon;
 
             if (item.isDropdown) {
-              const isManageServicesActive = pathname.startsWith("/admin/manage-services");
+              const isManageServicesActive = pathname.startsWith("/admin/manage-solusions") || pathname.startsWith("/admin/manage-services");
 
               return (
                 <div key={item.href} className="space-y-1">
@@ -301,7 +301,7 @@ function AdminDashboardLayoutContent({
                       {item.children?.map((sub) => {
                         const SubIcon = sub.icon;
                         const isSubActive =
-                          pathname === "/admin/manage-services" &&
+                          (pathname === "/admin/manage-solusions" || pathname === "/admin/manage-services") &&
                           currentCategory === sub.categoryKey;
 
                         return (
