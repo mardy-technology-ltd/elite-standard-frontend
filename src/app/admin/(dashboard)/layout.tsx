@@ -92,7 +92,7 @@ function AdminDashboardLayoutContent({
 
   const manageServicesChildren = [
     {
-      label: "Mechanical Services",
+      label: "Mechanical Solutions",
       href: "/admin/manage-services?category=mechanical",
       categoryKey: "mechanical",
       icon: FaSnowflake,
@@ -100,7 +100,7 @@ function AdminDashboardLayoutContent({
       code: "M",
     },
     {
-      label: "Electrical Services",
+      label: "Electrical Solutions",
       href: "/admin/manage-services?category=electrical",
       categoryKey: "electrical",
       icon: FaBolt,
@@ -108,7 +108,7 @@ function AdminDashboardLayoutContent({
       code: "E",
     },
     {
-      label: "Plumbing Services",
+      label: "Plumbing Solutions",
       href: "/admin/manage-services?category=plumbing",
       categoryKey: "plumbing",
       icon: FaWater,
@@ -125,7 +125,7 @@ function AdminDashboardLayoutContent({
       exact: true,
     },
     {
-      label: "Manage Services",
+      label: "Manage Solutions",
       href: "/admin/manage-services",
       icon: FaCogs,
       badge: "3",

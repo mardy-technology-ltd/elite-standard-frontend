@@ -394,7 +394,7 @@ function EditSubServiceContent() {
           <Link
             href={`/admin/manage-services${formData.category ? `?category=${formData.category}` : ""}`}
             className="w-10 h-10 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center border border-slate-700 transition-colors"
-            title="Back to Manage Services"
+            title="Back to Manage Solutions"
           >
             <FaArrowLeft className="text-sm" />
           </Link>

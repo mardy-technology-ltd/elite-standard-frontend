@@ -80,8 +80,8 @@ export default function AdminOverviewPage() {
       description: "Mechanical, Electrical, Plumbing",
       icon: FaCogs,
       color: "from-blue-700 to-indigo-700",
-      href: "/admin/services",
-      btnText: "Manage Services",
+      href: "/admin/manage-services",
+      btnText: "Manage Solutions",
     },
     {
       title: "Catalog Products",

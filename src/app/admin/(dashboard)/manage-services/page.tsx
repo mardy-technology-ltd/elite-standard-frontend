@@ -74,7 +74,7 @@ const SERVICE_PILLARS: ServicePillar[] = [
   {
     id: "mechanical",
     code: "M",
-    title: "Mechanical Services",
+    title: "Mechanical Solutions",
     subtitle: "HVAC, Fire Protection & Gas Systems",
     icon: <FaSnowflake />,
     iconBg: "bg-sky-500/10",
@@ -112,7 +112,7 @@ const SERVICE_PILLARS: ServicePillar[] = [
   {
     id: "electrical",
     code: "E",
-    title: "Electrical Services",
+    title: "Electrical Solutions",
     subtitle: "Switchgear, Automation & Lighting",
     icon: <FaBolt />,
     iconBg: "bg-amber-500/10",
@@ -150,7 +150,7 @@ const SERVICE_PILLARS: ServicePillar[] = [
   {
     id: "plumbing",
     code: "P",
-    title: "Plumbing Services",
+    title: "Plumbing Solutions",
     subtitle: "Water Distribution, Treatment & Harvesting",
     icon: <FaWater />,
     iconBg: "bg-cyan-500/10",
@@ -718,7 +718,7 @@ function ManageServicesContent() {
 
 export default function ManageServicesPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-slate-500 text-xs">Loading Manage Services...</div>}>
+    <Suspense fallback={<div className="p-8 text-center text-slate-500 text-xs">Loading Manage Solutions...</div>}>
       <ManageServicesContent />
     </Suspense>
   );
