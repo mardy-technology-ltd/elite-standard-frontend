@@ -435,6 +435,67 @@ function ManageServicesContent() {
 
   return (
     <div className="space-y-6 w-full pb-16 font-sans">
+      {/* Category Filter Buttons: All, Mechanical, Electrical, Plumbing */}
+      <div className="bg-slate-900/90 border border-slate-800 p-4 sm:p-5 rounded-2xl shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight flex items-center gap-2">
+            <span>Manage Solutions</span>
+          </h1>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Select a solution discipline below to filter and edit specialized engineering capabilities.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/admin/manage-solusions"
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border ${
+              !categoryParam
+                ? "bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-600/30"
+                : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border-slate-700/80"
+            }`}
+          >
+            <span>All Solutions</span>
+          </Link>
+
+          <Link
+            href="/admin/manage-solusions?category=mechanical"
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border ${
+              categoryParam?.toLowerCase() === "mechanical"
+                ? "bg-sky-500 text-white border-sky-400 shadow-md shadow-sky-500/30"
+                : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border-slate-700/80"
+            }`}
+          >
+            <FaSnowflake className="text-sky-400" />
+            <span>Mechanical Solutions</span>
+          </Link>
+
+          <Link
+            href="/admin/manage-solusions?category=electrical"
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border ${
+              categoryParam?.toLowerCase() === "electrical"
+                ? "bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/30"
+                : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border-slate-700/80"
+            }`}
+          >
+            <FaBolt className="text-amber-400" />
+            <span>Electrical Solutions</span>
+          </Link>
+
+          <Link
+            href="/admin/manage-solusions?category=plumbing"
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border ${
+              categoryParam?.toLowerCase() === "plumbing"
+                ? "bg-cyan-500 text-white border-cyan-400 shadow-md shadow-cyan-500/30"
+                : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border-slate-700/80"
+            }`}
+          >
+            <FaWater className="text-cyan-400" />
+            <span>Plumbing Solutions</span>
+          </Link>
+        </div>
+      </div>
+
       {/* Create Service Modal */}
       {modalCategory && (
         <CreateServiceModal

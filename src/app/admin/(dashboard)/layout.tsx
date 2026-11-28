@@ -90,33 +90,6 @@ function AdminDashboardLayoutContent({
 
   const [manageServicesOpen, setManageServicesOpen] = useState<boolean>(true);
 
-  const manageServicesChildren = [
-    {
-      label: "Mechanical Solutions",
-      href: "/admin/manage-solusions?category=mechanical",
-      categoryKey: "mechanical",
-      icon: FaSnowflake,
-      iconColor: "text-sky-400",
-      code: "M",
-    },
-    {
-      label: "Electrical Solutions",
-      href: "/admin/manage-solusions?category=electrical",
-      categoryKey: "electrical",
-      icon: FaBolt,
-      iconColor: "text-amber-400",
-      code: "E",
-    },
-    {
-      label: "Plumbing Solutions",
-      href: "/admin/manage-solusions?category=plumbing",
-      categoryKey: "plumbing",
-      icon: FaWater,
-      iconColor: "text-cyan-400",
-      code: "P",
-    },
-  ];
-
   const navItems = [
     {
       label: "Overview",
@@ -129,8 +102,6 @@ function AdminDashboardLayoutContent({
       href: "/admin/manage-solusions",
       icon: FaCogs,
       badge: "3",
-      isDropdown: true,
-      children: manageServicesChildren,
     },
     {
       label: "Services & Solutions",
@@ -264,78 +235,6 @@ function AdminDashboardLayoutContent({
               : pathname.startsWith(item.href);
 
             const Icon = item.icon;
-
-            if (item.isDropdown) {
-              const isManageServicesActive = pathname.startsWith("/admin/manage-solusions") || pathname.startsWith("/admin/manage-services");
-
-              return (
-                <div key={item.href} className="space-y-1">
-                  <div
-                    onClick={() => setManageServicesOpen((prev) => !prev)}
-                    className={`flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer select-none ${
-                      isManageServicesActive
-                        ? "bg-slate-800 text-white border border-slate-700/80 shadow-sm"
-                        : "text-slate-300 hover:text-white hover:bg-slate-800/60"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Icon className={`text-base ${isManageServicesActive ? "text-blue-400" : "text-slate-400"}`} />
-                      <span>{item.label}</span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 font-mono">
-                        3
-                      </span>
-                      <FaChevronDown
-                        className={`text-[10px] text-slate-400 transition-transform duration-200 ${
-                          manageServicesOpen ? "rotate-180 text-blue-400" : ""
-                        }`}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Dropdown Items (Mechanical, Electrical, Plumbing) */}
-                  {manageServicesOpen && (
-                    <div className="pl-3 pr-1 py-1 space-y-1 border-l-2 border-slate-800 ml-4 my-1">
-                      {item.children?.map((sub) => {
-                        const SubIcon = sub.icon;
-                        const isSubActive =
-                          (pathname === "/admin/manage-solusions" || pathname === "/admin/manage-services") &&
-                          currentCategory === sub.categoryKey;
-
-                        return (
-                          <Link
-                            key={sub.href}
-                            href={sub.href}
-                            onClick={() => setSidebarOpen(false)}
-                            className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-all group ${
-                              isSubActive
-                                ? "bg-blue-600 text-white shadow-md shadow-blue-600/30 font-bold"
-                                : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/50"
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <SubIcon className={`text-sm ${isSubActive ? "text-white" : sub.iconColor}`} />
-                              <span>{sub.label}</span>
-                            </div>
-                            <span
-                              className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border ${
-                                isSubActive
-                                  ? "bg-white/20 text-white border-white/30"
-                                  : "bg-slate-800/90 text-slate-400 group-hover:text-slate-200 border-slate-700/50"
-                              }`}
-                            >
-                              {sub.code}
-                            </span>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            }
 
             if (item.disabled) {
               return (
