@@ -1,33 +1,29 @@
-import SubServiceDetailPage, { generateMetadata } from "@/app/services/[category]/[slug]/[subSlug]/page";
+import ServiceDetailPage, { generateMetadata as generateServiceMetadata } from "@/app/services/[category]/[slug]/page";
 
 export const revalidate = 60;
 
-interface SolusionSubPageProps {
+interface SolusionCategorySlugPageProps {
   params: {
     category: string;
     slug: string;
   };
 }
 
-export async function generateMetadataForSolusionSub({ params }: SolusionSubPageProps) {
-  return generateMetadata({
+export async function generateMetadata({ params }: SolusionCategorySlugPageProps) {
+  return generateServiceMetadata({
     params: {
-      category: "",
-      slug: params.category,
-      subSlug: params.slug,
+      category: params.category,
+      slug: params.slug,
     },
   });
 }
 
-export { generateMetadataForSolusionSub as generateMetadata };
-
-export default async function SolusionSubPage({ params }: SolusionSubPageProps) {
+export default async function SolusionCategorySlugPage({ params }: SolusionCategorySlugPageProps) {
   return (
-    <SubServiceDetailPage
+    <ServiceDetailPage
       params={{
-        category: "",
-        slug: params.category,
-        subSlug: params.slug,
+        category: params.category,
+        slug: params.slug,
       }}
     />
   );
