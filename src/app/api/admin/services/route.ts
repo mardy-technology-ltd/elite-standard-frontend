@@ -27,7 +27,21 @@ export async function GET(req: Request) {
       orderBy: [{ orderIndex: 'asc' }, { createdAt: 'desc' }],
     });
 
-    return NextResponse.json({ success: true, services });
+    let disabledSlugs: string[] = [];
+    let deletedSlugs: string[] = [];
+    try {
+      const settings = await prisma.siteSetting.findMany({
+        where: { key: { in: ['disabled_service_slugs', 'deleted_service_slugs'] } },
+      });
+      for (const st of settings) {
+        const parsed = st.value ? JSON.parse(st.value) : [];
+        if (!Array.isArray(parsed)) continue;
+        if (st.key === 'disabled_service_slugs') disabledSlugs = parsed;
+        if (st.key === 'deleted_service_slugs') deletedSlugs = parsed;
+      }
+    } catch {}
+
+    return NextResponse.json({ success: true, services, disabledSlugs, deletedSlugs });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
@@ -97,9 +111,111 @@ export async function POST(req: Request) {
       },
     });
 
+    // Ensure recreated slug is removed from deleted_service_slugs if present
+    try {
+      const delSetting = await prisma.siteSetting.findUnique({
+        where: { key: 'deleted_service_slugs' },
+      });
+      if (delSetting?.value) {
+        const parsed = JSON.parse(delSetting.value);
+        if (Array.isArray(parsed) && parsed.some((s: string) => s.toLowerCase() === slug)) {
+          const cleaned = parsed.filter((s: string) => s.toLowerCase() !== slug);
+          await prisma.siteSetting.update({
+            where: { key: 'deleted_service_slugs' },
+            data: { value: JSON.stringify(cleaned) },
+          });
+        }
+      }
+    } catch {}
+
     return NextResponse.json({ success: true, service });
   } catch (error: any) {
     console.error('Create service error:', error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: Request) {
+  const admin = await getSessionAdmin();
+  if (!admin) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const data = await req.json();
+
+    // Handle soft-deletion tracking for default baseline Core Services (e.g. hvac)
+    if (data.deleteSlug) {
+      const slugKey = String(data.deleteSlug).toLowerCase().trim();
+      let currentDeleted: string[] = [];
+      const existing = await prisma.siteSetting.findUnique({
+        where: { key: 'deleted_service_slugs' },
+      });
+      if (existing?.value) {
+        try {
+          const parsed = JSON.parse(existing.value);
+          if (Array.isArray(parsed)) currentDeleted = parsed;
+        } catch {}
+      }
+
+      const nextSet = new Set(currentDeleted.map((s) => s.toLowerCase()));
+      nextSet.add(slugKey);
+      const updatedDeleted = Array.from(nextSet);
+
+      await prisma.siteSetting.upsert({
+        where: { key: 'deleted_service_slugs' },
+        update: { value: JSON.stringify(updatedDeleted) },
+        create: { key: 'deleted_service_slugs', value: JSON.stringify(updatedDeleted) },
+      });
+
+      return NextResponse.json({ success: true, deletedSlugs: updatedDeleted });
+    }
+
+    // Handle Active/Deactive status toggle for a Core Service or Sub-Service slug
+    if (data.toggleSlug && typeof data.isActive === 'boolean') {
+      const slugKey = String(data.toggleSlug).toLowerCase().trim();
+      let currentDisabled: string[] = [];
+      const existing = await prisma.siteSetting.findUnique({
+        where: { key: 'disabled_service_slugs' },
+      });
+      if (existing?.value) {
+        try {
+          const parsed = JSON.parse(existing.value);
+          if (Array.isArray(parsed)) currentDisabled = parsed;
+        } catch {}
+      }
+
+      const nextSet = new Set(currentDisabled.map((s) => s.toLowerCase()));
+      if (data.isActive) {
+        nextSet.delete(slugKey);
+      } else {
+        nextSet.add(slugKey);
+      }
+
+      const updatedDisabled = Array.from(nextSet);
+      await prisma.siteSetting.upsert({
+        where: { key: 'disabled_service_slugs' },
+        update: { value: JSON.stringify(updatedDisabled) },
+        create: { key: 'disabled_service_slugs', value: JSON.stringify(updatedDisabled) },
+      });
+
+      return NextResponse.json({ success: true, disabledSlugs: updatedDisabled });
+    }
+
+    const updates: Array<{ id: string; orderIndex: number }> = Array.isArray(data.updates) ? data.updates : [];
+
+    for (const item of updates) {
+      if (item.id && typeof item.orderIndex === 'number') {
+        await prisma.service.updateMany({
+          where: { id: item.id },
+          data: { orderIndex: item.orderIndex },
+        });
+      }
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error: any) {
+    console.error('Batch reorder error:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

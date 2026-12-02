@@ -47,7 +47,10 @@ function ServicesOverviewContent() {
       .then((res) => res.json())
       .then((data) => {
         if (data.services && Array.isArray(data.services)) {
-          setServicesList(data.services);
+          const coreServices = data.services.filter(
+            (s: ServiceItem) => !s.code?.startsWith("ESL-MEP-")
+          );
+          setServicesList(coreServices.length > 0 ? coreServices : data.services);
         } else {
           setServicesList([]);
         }

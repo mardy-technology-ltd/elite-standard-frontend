@@ -1,15 +1,16 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, Suspense } from "react";
+import React, { useState, useEffect, useMemo, Suspense, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { servicesData } from "@/lib/mockData";
+import CoreServiceModal, { CoreServiceModalData, NestedSubServiceDraft } from "./CoreServiceModal";
 import {
   FaSnowflake,
   FaBolt,
   FaWater,
   FaChevronDown,
   FaSearch,
-  FaArrowRight,
   FaFireExtinguisher,
   FaIndustry,
   FaLightbulb,
@@ -26,585 +27,790 @@ import {
   FaCopy,
   FaCheckCircle,
   FaTimes,
-  FaSlidersH,
-  FaCheck,
   FaLayerGroup,
   FaExternalLinkAlt,
-  FaTag,
-  FaFileAlt,
-  FaSyncAlt,
-  FaExclamationCircle,
+  FaExclamationTriangle,
+  FaDatabase,
 } from "react-icons/fa";
 
-interface SolutionItem {
+interface SubServiceCardItem {
   id: string;
   slug: string;
   code: string;
+  standaloneDbId?: string;
   category: "mechanical" | "electrical" | "plumbing";
-  subCategorySlug: string;
-  subCategoryTitle: string;
+  parentCoreId: string;
+  parentCoreSlug: string;
+  parentCoreTitle: string;
   title: string;
   subtitle?: string;
   shortDescription?: string;
+  fullDescription?: string;
   features: string[];
   bannerImage: string;
   status: "ACTIVE" | "DRAFT";
   orderIndex: number;
 }
 
-interface SubCategoryGroup {
+interface CoreServiceGroup {
+  id: string;
+  isDbBacked: boolean;
+  isDefaultCore: boolean;
   slug: string;
   code: string;
   title: string;
   subtitle: string;
+  shortDescription: string;
+  fullDescription: string;
+  bannerImage: string;
+  iconName: string;
   category: "mechanical" | "electrical" | "plumbing";
-  compliance: string;
-  icon: React.ReactNode;
+  compliance: string[];
+  problems: string[];
+  solutions: string[];
+  scopeOfWork: string[];
+  faqs: Array<{ question: string; answer: string }>;
+  sectors?: any;
+  rawSubServices: NestedSubServiceDraft[];
+  orderIndex: number;
 }
 
-const DEFAULT_SUB_CATEGORIES: SubCategoryGroup[] = [
-  // Mechanical
-  {
-    slug: "hvac",
-    code: "HVAC",
-    title: "HVAC & Cooling Systems",
-    subtitle: "Central HVAC, VRF Multi-Split & Cleanroom AHU",
-    category: "mechanical",
-    compliance: "BNBC, ASHRAE, SMACNA, NFPA",
-    icon: <FaSnowflake className="text-blue-400" />,
-  },
-  {
-    slug: "fdps",
-    code: "FDPS",
-    title: "Fire Detection & Protection",
-    subtitle: "Hydrant, Automatic Sprinkler & FM200 Suppression",
-    category: "mechanical",
-    compliance: "BNBC, NFPA 13, NFPA 72, FSCD",
-    icon: <FaFireExtinguisher className="text-rose-400" />,
-  },
-  {
-    slug: "guds",
-    code: "GUDS",
-    title: "Gas & Utility Distribution",
-    subtitle: "Natural Gas & LPG Central Distribution Pipelines",
-    category: "mechanical",
-    compliance: "BNBC, NFPA 54, Titas Gas",
-    icon: <FaIndustry className="text-amber-400" />,
-  },
-  // Electrical
-  {
-    slug: "pdcp",
-    code: "PDCP",
-    title: "Power Generation & Distribution",
-    subtitle: "Form-4 LT Switchgear, Substations & Solar Generation",
-    category: "electrical",
-    compliance: "BNBC, IEC 61439, IEEE, NEC",
-    icon: <FaBolt className="text-amber-400" />,
-  },
-  {
-    slug: "eels",
-    code: "EELS",
-    title: "Electrical & Lighting Systems",
-    subtitle: "Compact BBT, ESE Lightning & Smart DALI LED",
-    category: "electrical",
-    compliance: "BNBC, IEC, IEEE, IESNA",
-    icon: <FaLightbulb className="text-yellow-400" />,
-  },
-  {
-    slug: "iba",
-    code: "IBA",
-    title: "Industrial Building Automation",
-    subtitle: "Siemens/Schneider PLC, Central SCADA & Smart BMS",
-    category: "electrical",
-    compliance: "BNBC, BACnet, Modbus, IEC 61131",
-    icon: <FaMicrochip className="text-emerald-400" />,
-  },
-  // Plumbing
-  {
-    slug: "wsds",
-    code: "WSDS",
-    title: "Water Supply & Drainage",
-    subtitle: "Booster Pump Sets, Risers & Rainwater Drainage",
-    category: "plumbing",
-    compliance: "BNBC, IPC, WASA Standards",
-    icon: <FaShower className="text-cyan-400" />,
-  },
-  {
-    slug: "wts",
-    code: "WTS",
-    title: "Water Treatment Systems",
-    subtitle: "Iron Removal Plants, Reverse Osmosis & Effluent Treatment",
-    category: "plumbing",
-    compliance: "DoE, WHO Drinking Standards, BDS",
-    icon: <FaWater className="text-cyan-400" />,
-  },
-  {
-    slug: "rhs",
-    code: "RHS",
-    title: "Renewable & Solar Solutions",
-    subtitle: "Rooftop Solar PV Plants, Net Metering & Hybrid Storage",
-    category: "plumbing",
-    compliance: "SREDA, IEC 61215, BREB",
-    icon: <FaSun className="text-orange-400" />,
-  },
-];
+function renderIconByName(iconName: string, category: string) {
+  switch (iconName) {
+    case "FaSnowflake":
+      return <FaSnowflake className="text-blue-400" />;
+    case "FaFireExtinguisher":
+      return <FaFireExtinguisher className="text-rose-400" />;
+    case "FaIndustry":
+      return <FaIndustry className="text-amber-400" />;
+    case "FaBolt":
+    case "FaMicrochip":
+      return <FaBolt className="text-amber-400" />;
+    case "FaLightbulb":
+      return <FaLightbulb className="text-yellow-400" />;
+    case "FaShower":
+      return <FaShower className="text-cyan-400" />;
+    case "FaWater":
+      return <FaWater className="text-cyan-400" />;
+    case "FaSun":
+      return <FaSun className="text-orange-400" />;
+    default:
+      if (category === "electrical") return <FaBolt className="text-amber-400" />;
+      if (category === "plumbing") return <FaWater className="text-cyan-400" />;
+      return <FaSnowflake className="text-blue-400" />;
+  }
+}
 
-const INITIAL_SOLUTIONS: SolutionItem[] = [
-  {
-    id: "sol-hvac-vrf",
-    slug: "vrf",
-    code: "MECH-01",
-    category: "mechanical",
-    subCategorySlug: "hvac",
-    subCategoryTitle: "HVAC & Cooling Systems",
-    title: "VRF/VRV Multi-Split Systems",
-    subtitle: "Tropical high-COP outdoor units with independent zoning",
-    shortDescription: "High-efficiency variable refrigerant flow systems engineered for large commercial towers and cleanroom facilities.",
-    features: ["Inverter Twin Rotary", "ASHRAE 90.1 Compliance", "Touch Screen BMS Sync", "R410A / R32 Eco Refrigerant"],
-    bannerImage: "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?q=80&w=1200&auto=format&fit=crop",
-    status: "ACTIVE",
-    orderIndex: 0,
-  },
-  {
-    id: "sol-hvac-chillers",
-    slug: "chillers",
-    code: "MECH-02",
-    category: "mechanical",
-    subCategorySlug: "hvac",
-    subCategoryTitle: "HVAC & Cooling Systems",
-    title: "Chilled Water Plant Setup",
-    subtitle: "Centrifugal chillers, primary/secondary pumps & cooling towers",
-    shortDescription: "Industrial central chilled water plants offering optimal delta-T thermal transfer and variable primary pumping.",
-    features: ["Centrifugal / Screw Tech", "VFD Integrated Pumping", "CTI Certified Towers", "Automated Chemical Dosing"],
-    bannerImage: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?q=80&w=1200&auto=format&fit=crop",
-    status: "ACTIVE",
-    orderIndex: 1,
-  },
-  {
-    id: "sol-fdps-alarm",
-    slug: "alarm",
-    code: "MECH-03",
-    category: "mechanical",
-    subCategorySlug: "fdps",
-    subCategoryTitle: "Fire Detection & Protection",
-    title: "Addressable Fire Alarm Systems",
-    subtitle: "NFPA 72 compliant intelligent detectors & multi-loop panel",
-    shortDescription: "Intelligent analog addressable smoke, heat, and flame detection network integrated with public address audio.",
-    features: ["UL/FM Listed Sensors", "Redundant Fiber Network", "Auto Smoke Damper Trip", "24hr Battery Standby"],
-    bannerImage: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?q=80&w=1200&auto=format&fit=crop",
-    status: "ACTIVE",
-    orderIndex: 2,
-  },
-  {
-    id: "sol-pdcp-renew",
-    slug: "renewable-energy",
-    code: "ELEC-01",
-    category: "electrical",
-    subCategorySlug: "pdcp",
-    subCategoryTitle: "Power Generation & Distribution",
-    title: "Renewable Energy Power Systems",
-    subtitle: "Rooftop solar PV plants, on-grid sync & lithium BESS",
-    shortDescription: "Sustainable industrial electricity generation and distribution through Tier-1 solar photovoltaic panels and smart net metering.",
-    features: ["Tier-1 Bifacial PV", "Net Metering Breakers", "Lithium LFP Storage", "SCADA Remote Telemetry"],
-    bannerImage: "https://images.unsplash.com/photo-1509391365360-2e959784a276?q=80&w=1200&auto=format&fit=crop",
-    status: "ACTIVE",
-    orderIndex: 3,
-  },
-  {
-    id: "sol-pdcp-substation",
-    slug: "grid-power-substation",
-    code: "ELEC-02",
-    category: "electrical",
-    subCategorySlug: "pdcp",
-    subCategoryTitle: "Power Generation & Distribution",
-    title: "Grid Power & Electrical Substation",
-    subtitle: "Turnkey 11kV/33kV indoor substations, transformers & LT switchgear",
-    shortDescription: "High & Low Tension distribution stations equipped with vacuum circuit breakers and auto PFI capacitor bank correction.",
-    features: ["Cast Resin Transformers", "Form-4 IEC 61439 Panels", "Dry Vacuum Breakers", "Microprocessor Relays"],
-    bannerImage: "https://images.unsplash.com/photo-1497440001374-f26997328c1b?q=80&w=1200&auto=format&fit=crop",
-    status: "ACTIVE",
-    orderIndex: 4,
-  },
-  {
-    id: "sol-wsds-booster",
-    slug: "booster",
-    code: "PLMB-01",
-    category: "plumbing",
-    subCategorySlug: "wsds",
-    subCategoryTitle: "Water Supply & Drainage",
-    title: "VFD Hydro-Pneumatic Booster Pumps",
-    subtitle: "Pressure-sustaining automated pump skid for high-rises",
-    shortDescription: "Precision variable frequency multi-pump sets ensuring constant water pressure and energy savings across all floors.",
-    features: ["Stainless SS304 Impellers", "Danfoss/Grundfos VFD", "Diaphragm Surge Tanks", "Dry-Run Protection"],
-    bannerImage: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=1200&auto=format&fit=crop",
-    status: "ACTIVE",
-    orderIndex: 5,
-  },
-  {
-    id: "sol-wsds-piping",
-    slug: "piping",
-    code: "PLMB-02",
-    category: "plumbing",
-    subCategorySlug: "wsds",
-    subCategoryTitle: "Water Supply & Drainage",
-    title: "PPR & HDPE Plumbing Risers",
-    subtitle: "Fusion-welded food-grade hot & cold drinking distribution",
-    shortDescription: "Heavy-duty piping risers resistant to calcification and seismic stress, verified to DIN 8077/8078 standards.",
-    features: ["Heat Electro-Fusion", "Zero Chemical Leaching", "PN20 Pressure Rating", "Acoustic Insulation"],
-    bannerImage: "https://images.unsplash.com/photo-1581092335397-9583fe92d232?q=80&w=1200&auto=format&fit=crop",
-    status: "ACTIVE",
-    orderIndex: 6,
-  },
-];
+function ActiveToggleSwitch({
+  isActive,
+  disabled,
+  onClick,
+}: {
+  isActive: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isActive}
+      disabled={disabled}
+      onClick={onClick}
+      className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full border text-[10px] font-extrabold uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50 ${
+        isActive
+          ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25"
+          : "bg-slate-800/80 border-slate-600/60 text-slate-400 hover:text-slate-200 hover:border-slate-500"
+      }`}
+      title={isActive ? "Active on website — click to Deactivate" : "Inactive (Hidden) — click to Activate"}
+    >
+      <span
+        className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors duration-200 ${
+          isActive ? "bg-emerald-500" : "bg-slate-600"
+        }`}
+      >
+        <span
+          className={`inline-block h-3 w-3 transform rounded-full bg-white shadow transition-transform duration-200 ${
+            isActive ? "translate-x-3.5" : "translate-x-0.5"
+          }`}
+        />
+      </span>
+      <span>{isActive ? "Active" : "Inactive"}</span>
+    </button>
+  );
+}
 
 function ManageSolutionsDashboard() {
-  const [solutions, setSolutions] = useState<SolutionItem[]>(INITIAL_SOLUTIONS);
-  const [subCategories, setSubCategories] = useState<SubCategoryGroup[]>(DEFAULT_SUB_CATEGORIES);
+  const [coreServices, setCoreServices] = useState<CoreServiceGroup[]>([]);
+  const [subServiceCards, setSubServiceCards] = useState<SubServiceCardItem[]>([]);
+  const [disabledSlugs, setDisabledSlugs] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dbError, setDbError] = useState<string | null>(null);
+
   const [activePillar, setActivePillar] = useState<"all" | "mechanical" | "electrical" | "plumbing">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [collapsedSubCats, setCollapsedSubCats] = useState<Record<string, boolean>>({});
+  const [collapsedCores, setCollapsedCores] = useState<Record<string, boolean>>({});
   const [hasUnsavedOrder, setHasUnsavedOrder] = useState(false);
-  const [orderNotification, setOrderNotification] = useState<string | null>(null);
+  const [savingAction, setSavingAction] = useState(false);
+  const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  // Modals
-  const [isAddSolutionOpen, setIsAddSolutionOpen] = useState(false);
-  const [isAddSubCategoryOpen, setIsAddSubCategoryOpen] = useState(false);
-  const [editingSolution, setEditingSolution] = useState<SolutionItem | null>(null);
-  const [preselectedSubCategory, setPreselectedSubCategory] = useState<string>("");
+  // Core Service (PDCP-level) Modal
+  const [coreModalOpen, setCoreModalOpen] = useState(false);
+  const [editingCoreData, setEditingCoreData] = useState<CoreServiceModalData | null>(null);
 
-  // Form states for modals
-  const [formTitle, setFormTitle] = useState("");
-  const [formCode, setFormCode] = useState("");
-  const [formCategory, setFormCategory] = useState<"mechanical" | "electrical" | "plumbing">("mechanical");
-  const [formSubCat, setFormSubCat] = useState("");
-  const [formSubtitle, setFormSubtitle] = useState("");
-  const [formDesc, setFormDesc] = useState("");
-  const [formFeatures, setFormFeatures] = useState("");
-  const [formImage, setFormImage] = useState("");
-  const [formStatus, setFormStatus] = useState<"ACTIVE" | "DRAFT">("ACTIVE");
+  // Delete Confirmation Warning Modal
+  const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<
+    | { type: "core"; core: CoreServiceGroup; childCount: number; childTitles: string[] }
+    | { type: "sub"; card: SubServiceCardItem }
+    | null
+  >(null);
 
-  // New subcategory form
-  const [newSubTitle, setNewSubTitle] = useState("");
-  const [newSubCode, setNewSubCode] = useState("");
-  const [newSubCategory, setNewSubCategory] = useState<"mechanical" | "electrical" | "plumbing">("mechanical");
-  const [newSubSubtitle, setNewSubSubtitle] = useState("");
-  const [newSubCompliance, setNewSubCompliance] = useState("BNBC, NFPA, ASHRAE");
+  // Sub-Service (card-level) Modal
+  const [subModalOpen, setSubModalOpen] = useState(false);
+  const [editingSubCard, setEditingSubCard] = useState<SubServiceCardItem | null>(null);
+  const [subFormTitle, setSubFormTitle] = useState("");
+  const [subFormSlug, setSubFormSlug] = useState("");
+  const [subFormCategory, setSubFormCategory] = useState<"mechanical" | "electrical" | "plumbing">("mechanical");
+  const [subFormParentSlug, setSubFormParentSlug] = useState("");
+  const [subFormShortDesc, setSubFormShortDesc] = useState("");
+  const [subFormFullDesc, setSubFormFullDesc] = useState("");
+  const [subFormFeatures, setSubFormFeatures] = useState("");
+  const [subFormImage, setSubFormImage] = useState("");
+  const [subFormStatus, setSubFormStatus] = useState<"ACTIVE" | "DRAFT">("ACTIVE");
 
-  // Fetch live DB services to blend realistic data
-  useEffect(() => {
-    async function fetchDbServices() {
-      try {
-        const res = await fetch("/api/admin/services");
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.services && Array.isArray(data.services) && data.services.length > 0) {
-          const mapped: SolutionItem[] = data.services.map((s: any, idx: number) => {
-            const cat = (s.category || "mechanical").toLowerCase();
-            const validCategory: "mechanical" | "electrical" | "plumbing" =
-              cat === "electrical" ? "electrical" : cat === "plumbing" ? "plumbing" : "mechanical";
-
-            // Infer subcategory
-            let subCatSlug = "hvac";
-            if (s.code?.includes("FDPS")) subCatSlug = "fdps";
-            else if (s.code?.includes("GUDS")) subCatSlug = "guds";
-            else if (s.code?.includes("PDCP")) subCatSlug = "pdcp";
-            else if (s.code?.includes("EELS")) subCatSlug = "eels";
-            else if (s.code?.includes("IBA")) subCatSlug = "iba";
-            else if (s.code?.includes("WSDS")) subCatSlug = "wsds";
-            else if (s.code?.includes("WTS")) subCatSlug = "wts";
-            else if (s.code?.includes("RHS")) subCatSlug = "rhs";
-            else if (validCategory === "electrical") subCatSlug = "pdcp";
-            else if (validCategory === "plumbing") subCatSlug = "wsds";
-
-            const matchedSubCat = DEFAULT_SUB_CATEGORIES.find((sc) => sc.slug === subCatSlug);
-
-            return {
-              id: s.id || `srv-${idx}`,
-              slug: s.slug || `sol-${idx}`,
-              code: s.code || `SOL-${idx + 1}`,
-              category: validCategory,
-              subCategorySlug: subCatSlug,
-              subCategoryTitle: matchedSubCat?.title || "Specialized Engineering",
-              title: s.title,
-              subtitle: s.subtitle || "",
-              shortDescription: s.shortDescription || s.fullDescription || "",
-              features: Array.isArray(s.scopeOfWork) && s.scopeOfWork.length > 0
-                ? s.scopeOfWork
-                : Array.isArray(s.features) && s.features.length > 0
-                ? s.features
-                : ["Turnkey Supply & Install", "BNBC Standards Certified", "Preventive OEM Maintenance", "Performance Guarantee"],
-              bannerImage:
-                s.bannerImage ||
-                "https://images.unsplash.com/photo-1581092160607-ee22621dd758?q=80&w=1200&auto=format&fit=crop",
-              status: "ACTIVE",
-              orderIndex: s.orderIndex ?? idx,
-            };
-          });
-
-          // Blend with realistic base items if db count is small
-          if (mapped.length > 0) {
-            setSolutions(mapped);
-          }
-        }
-      } catch (err) {
-        console.error("Error fetching db services for dashboard:", err);
-      }
-    }
-
-    fetchDbServices();
-  }, []);
-
-  // Filter counts for top cards
-  const counts = useMemo(() => {
-    return {
-      all: solutions.length,
-      mechanical: solutions.filter((s) => s.category === "mechanical").length,
-      electrical: solutions.filter((s) => s.category === "electrical").length,
-      plumbing: solutions.filter((s) => s.category === "plumbing").length,
-    };
-  }, [solutions]);
-
-  // Filter solutions based on pillar and search query
-  const filteredSolutions = useMemo(() => {
-    return solutions.filter((sol) => {
-      const matchesPillar = activePillar === "all" || sol.category === activePillar;
-      if (!matchesPillar) return false;
-
-      if (!searchQuery.trim()) return true;
-      const q = searchQuery.toLowerCase();
-      const inTitle = sol.title.toLowerCase().includes(q);
-      const inCode = sol.code.toLowerCase().includes(q);
-      const inDesc = (sol.shortDescription || "").toLowerCase().includes(q);
-      const inSpecs = sol.features.some((f) => f.toLowerCase().includes(q));
-
-      return inTitle || inCode || inDesc || inSpecs;
-    });
-  }, [solutions, activePillar, searchQuery]);
-
-  // Group filtered solutions by subCategory
-  const groupedSubCategories = useMemo(() => {
-    const activeSubCats = subCategories.filter(
-      (sc) => activePillar === "all" || sc.category === activePillar
-    );
-
-    return activeSubCats.map((sc) => {
-      const items = filteredSolutions
-        .filter((s) => s.subCategorySlug === sc.slug)
-        .sort((a, b) => a.orderIndex - b.orderIndex);
-
-      return {
-        ...sc,
-        items,
-      };
-    });
-  }, [subCategories, filteredSolutions, activePillar]);
-
-  // Accordion toggle
-  const toggleAccordion = (slug: string) => {
-    setCollapsedSubCats((prev) => ({
-      ...prev,
-      [slug]: !prev[slug],
-    }));
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 4000);
   };
 
-  // Move solution up or down within its group
-  const moveSolution = (solutionId: string, direction: "up" | "down") => {
-    setSolutions((prev) => {
-      const sol = prev.find((s) => s.id === solutionId);
-      if (!sol) return prev;
-
-      // Group sibling items
-      const siblings = prev
-        .filter((s) => s.subCategorySlug === sol.subCategorySlug)
-        .sort((a, b) => a.orderIndex - b.orderIndex);
-
-      const currentIndex = siblings.findIndex((s) => s.id === solutionId);
-      const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
-
-      if (targetIndex < 0 || targetIndex >= siblings.length) return prev;
-
-      const targetSol = siblings[targetIndex];
-      const newPrev = prev.map((item) => {
-        if (item.id === sol.id) {
-          return { ...item, orderIndex: targetSol.orderIndex };
-        }
-        if (item.id === targetSol.id) {
-          return { ...item, orderIndex: sol.orderIndex };
-        }
-        return item;
-      });
-
-      setHasUnsavedOrder(true);
-      return newPrev;
-    });
-  };
-
-  // Save order handler
-  const handleSaveOrder = () => {
-    setHasUnsavedOrder(false);
-    setOrderNotification("Solution hierarchy and sequence updated successfully!");
-    setTimeout(() => setOrderNotification(null), 3000);
-  };
-
-  // Duplicate solution
-  const handleDuplicateSolution = (sol: SolutionItem) => {
-    const copyId = `sol-copy-${Date.now()}`;
-    const copyCode = `${sol.code}-COPY`;
-    const newSol: SolutionItem = {
-      ...sol,
-      id: copyId,
-      code: copyCode,
-      title: `${sol.title} (Copy)`,
-      orderIndex: sol.orderIndex + 1,
-    };
-
-    setSolutions((prev) => [...prev, newSol]);
-    setOrderNotification(`Duplicated "${sol.title}" as draft solution.`);
-    setTimeout(() => setOrderNotification(null), 3000);
-  };
-
-  // Delete solution
-  const handleDeleteSolution = async (id: string, title: string) => {
-    if (!confirm(`Are you sure you want to remove "${title}"?`)) return;
+  const loadServicesFromDb = useCallback(async () => {
+    setLoading(true);
+    setDbError(null);
 
     try {
-      await fetch(`/api/admin/services/${id}`, { method: "DELETE" });
-    } catch (e) {
-      // client side fallback
+      const res = await fetch("/api/admin/services", { cache: "no-store" });
+      const data = await res.json();
+      const dbRecords: any[] = res.ok && Array.isArray(data.services) ? data.services : [];
+      const fetchedDisabled: string[] = res.ok && Array.isArray(data.disabledSlugs) ? data.disabledSlugs : [];
+      const fetchedDeleted: string[] = res.ok && Array.isArray(data.deletedSlugs) ? data.deletedSlugs : [];
+      setDisabledSlugs(fetchedDisabled);
+      const disabledSet = new Set(fetchedDisabled.map((s) => s.toLowerCase()));
+      const deletedSet = new Set(fetchedDeleted.map((s) => s.toLowerCase()));
+
+      if (!res.ok) {
+        setDbError(data.error || "Could not connect to database; showing baseline catalog.");
+      }
+
+      const defaultSlugs = new Set(servicesData.map((s) => s.slug.toLowerCase()));
+
+      // 1. Separate DB records into Core Services vs standalone Sub-Service rows (ESL-MEP-*)
+      const dbCoreRecords = dbRecords.filter((r) => !r.code?.startsWith("ESL-MEP-"));
+      const dbStandaloneSubs = dbRecords.filter((r) => r.code?.startsWith("ESL-MEP-"));
+
+      const mergedCores: CoreServiceGroup[] = [];
+      const seenCoreSlugs = new Set<string>();
+
+      // Merge default 9 core services with DB overrides (skip deleted ones)
+      servicesData.forEach((mockCore, idx) => {
+        if (deletedSet.has(mockCore.slug.toLowerCase())) return;
+        const dbMatch = dbCoreRecords.find(
+          (r) =>
+            r.slug?.toLowerCase() === mockCore.slug.toLowerCase() ||
+            r.code?.toUpperCase() === mockCore.code.toUpperCase()
+        );
+
+        const source = dbMatch || mockCore;
+        const cat = (source.category || "mechanical").toLowerCase() as "mechanical" | "electrical" | "plumbing";
+        seenCoreSlugs.add(mockCore.slug.toLowerCase());
+
+        const rawSubs: NestedSubServiceDraft[] =
+          Array.isArray(dbMatch?.subServices) && dbMatch.subServices.length > 0
+            ? dbMatch.subServices
+            : Array.isArray(mockCore.subServices)
+            ? mockCore.subServices.map((ss: any) => ({
+                id: ss.id,
+                slug: ss.slug,
+                title: ss.title,
+                shortDesc: ss.shortDesc || "",
+                fullDesc: ss.fullDesc || ss.shortDesc || "",
+                features: Array.isArray(ss.features) ? ss.features : [],
+                image: ss.image || mockCore.bannerImage,
+              }))
+            : [];
+
+        mergedCores.push({
+          id: dbMatch?.id || mockCore.id,
+          isDbBacked: Boolean(dbMatch),
+          isDefaultCore: true,
+          slug: dbMatch?.slug || mockCore.slug,
+          code: dbMatch?.code || mockCore.code,
+          title: dbMatch?.title || mockCore.title,
+          subtitle: dbMatch?.subtitle || mockCore.subtitle,
+          shortDescription: dbMatch?.shortDescription || mockCore.shortDescription,
+          fullDescription: dbMatch?.fullDescription || mockCore.fullDescription,
+          bannerImage: dbMatch?.bannerImage || mockCore.bannerImage,
+          iconName: dbMatch?.icon || mockCore.icon,
+          category: cat,
+          compliance: Array.isArray(source.compliance) ? source.compliance : [],
+          problems: Array.isArray(source.problems) ? source.problems : [],
+          solutions: Array.isArray(source.solutions) ? source.solutions : [],
+          scopeOfWork: Array.isArray(source.scopeOfWork) ? source.scopeOfWork : [],
+          faqs: Array.isArray(source.faqs) ? source.faqs : [],
+          sectors: source.sectors || undefined,
+          rawSubServices: rawSubs,
+          orderIndex: typeof dbMatch?.orderIndex === "number" ? dbMatch.orderIndex : idx,
+        });
+      });
+
+      // Add any NEW custom Core Services created in DB (not in default 9)
+      dbCoreRecords.forEach((dbCustom, idx) => {
+        if (seenCoreSlugs.has((dbCustom.slug || "").toLowerCase())) return;
+        const cat = (dbCustom.category || "electrical").toLowerCase() as "mechanical" | "electrical" | "plumbing";
+        const rawSubs: NestedSubServiceDraft[] = Array.isArray(dbCustom.subServices)
+          ? dbCustom.subServices.map((ss: any, sIdx: number) => ({
+              id: ss.id || `ss-${dbCustom.slug}-${sIdx}`,
+              slug: ss.slug || `sub-${sIdx}`,
+              title: ss.title || "Untitled Sub-Service",
+              shortDesc: ss.shortDesc || "",
+              fullDesc: ss.fullDesc || "",
+              features: Array.isArray(ss.features) ? ss.features : [],
+              image: ss.image || dbCustom.bannerImage,
+            }))
+          : [];
+
+        mergedCores.push({
+          id: dbCustom.id,
+          isDbBacked: true,
+          isDefaultCore: defaultSlugs.has((dbCustom.slug || "").toLowerCase()),
+          slug: dbCustom.slug,
+          code: dbCustom.code,
+          title: dbCustom.title,
+          subtitle: dbCustom.subtitle || "",
+          shortDescription: dbCustom.shortDescription || "",
+          fullDescription: dbCustom.fullDescription || "",
+          bannerImage: dbCustom.bannerImage,
+          iconName: dbCustom.icon || "FaBolt",
+          category: cat,
+          compliance: Array.isArray(dbCustom.compliance) ? dbCustom.compliance : [],
+          problems: Array.isArray(dbCustom.problems) ? dbCustom.problems : [],
+          solutions: Array.isArray(dbCustom.solutions) ? dbCustom.solutions : [],
+          scopeOfWork: Array.isArray(dbCustom.scopeOfWork) ? dbCustom.scopeOfWork : [],
+          faqs: Array.isArray(dbCustom.faqs) ? dbCustom.faqs : [],
+          sectors: dbCustom.sectors || undefined,
+          rawSubServices: rawSubs,
+          orderIndex: typeof dbCustom.orderIndex === "number" ? dbCustom.orderIndex : 100 + idx,
+        });
+      });
+
+      mergedCores.sort((a, b) => a.orderIndex - b.orderIndex);
+
+      // 2. Build Sub-Service Cards from each Core Service + merge any standalone DB overrides
+      const cards: SubServiceCardItem[] = [];
+      mergedCores.forEach((core) => {
+        const seenSubSlugs = new Set<string>();
+
+        core.rawSubServices.forEach((sub, sIdx) => {
+          seenSubSlugs.add((sub.slug || "").toLowerCase());
+          const standalone = dbStandaloneSubs.find(
+            (st) => st.slug?.toLowerCase() === (sub.slug || "").toLowerCase() || st.id === sub.id
+          );
+
+          cards.push({
+            id: sub.id || `${core.slug}-sub-${sIdx}`,
+            slug: sub.slug,
+            code: standalone?.code || `${core.code}-0${sIdx + 1}`,
+            standaloneDbId: standalone?.id,
+            category: core.category,
+            parentCoreId: core.id,
+            parentCoreSlug: core.slug,
+            parentCoreTitle: core.title,
+            title: standalone?.title || sub.title,
+            subtitle: standalone?.subtitle || "",
+            shortDescription: standalone?.shortDescription || sub.shortDesc || "",
+            fullDescription: standalone?.fullDescription || sub.fullDesc || "",
+            features:
+              Array.isArray(standalone?.scopeOfWork) && standalone.scopeOfWork.length > 0
+                ? standalone.scopeOfWork
+                : Array.isArray(sub.features)
+                ? sub.features
+                : [],
+            bannerImage: standalone?.bannerImage || sub.image || core.bannerImage,
+            status:
+              disabledSet.has((sub.slug || "").toLowerCase()) || (sub as any).status === "DRAFT"
+                ? "DRAFT"
+                : "ACTIVE",
+            orderIndex: sIdx,
+          });
+        });
+
+        // Also include standalone DB sub-services created earlier with ESL-MEP-<CORECODE>-*
+        dbStandaloneSubs.forEach((st) => {
+          const belongsToCore =
+            st.code?.toUpperCase().startsWith(`ESL-MEP-${core.code.toUpperCase()}-`) ||
+            st.code?.toUpperCase() === `ESL-MEP-${core.code.toUpperCase()}`;
+
+          if (belongsToCore && !seenSubSlugs.has((st.slug || "").toLowerCase())) {
+            seenSubSlugs.add((st.slug || "").toLowerCase());
+            cards.push({
+              id: st.id,
+              slug: st.slug,
+              code: st.code,
+              standaloneDbId: st.id,
+              category: core.category,
+              parentCoreId: core.id,
+              parentCoreSlug: core.slug,
+              parentCoreTitle: core.title,
+              title: st.title,
+              subtitle: st.subtitle || "",
+              shortDescription: st.shortDescription || "",
+              fullDescription: st.fullDescription || "",
+              features: Array.isArray(st.scopeOfWork) ? st.scopeOfWork : [],
+              bannerImage: st.bannerImage || core.bannerImage,
+              status: disabledSet.has((st.slug || "").toLowerCase()) ? "DRAFT" : "ACTIVE",
+              orderIndex: cards.length,
+            });
+          }
+        });
+      });
+
+      setCoreServices(mergedCores);
+      setSubServiceCards(cards);
+    } catch (err: any) {
+      console.error("Failed to fetch services:", err);
+      setDbError(err.message || "Error loading services from database");
+    } finally {
+      setLoading(false);
     }
+  }, []);
 
-    setSolutions((prev) => prev.filter((s) => s.id !== id));
-    setOrderNotification(`Removed "${title}" from catalog.`);
-    setTimeout(() => setOrderNotification(null), 3000);
-  };
+  useEffect(() => {
+    loadServicesFromDb();
+  }, [loadServicesFromDb]);
 
-  // Open modal for add
-  const openAddModal = (subCatSlug?: string) => {
-    setEditingSolution(null);
-    setFormTitle("");
-    setFormCode(`MEP-${Math.floor(100 + Math.random() * 900)}`);
-    setFormCategory(activePillar !== "all" ? activePillar : "mechanical");
-    setFormSubCat(subCatSlug || "hvac");
-    setFormSubtitle("");
-    setFormDesc("");
-    setFormFeatures("Turnkey Procurement\nPrecision Balancing\nBNBC Compliance\n24/7 OEM Warranty");
-    setFormImage("https://images.unsplash.com/photo-1581092160607-ee22621dd758?q=80&w=1200&auto=format&fit=crop");
-    setFormStatus("ACTIVE");
-    setIsAddSolutionOpen(true);
-  };
-
-  // Open modal for edit
-  const openEditModal = (sol: SolutionItem) => {
-    setEditingSolution(sol);
-    setFormTitle(sol.title);
-    setFormCode(sol.code);
-    setFormCategory(sol.category);
-    setFormSubCat(sol.subCategorySlug);
-    setFormSubtitle(sol.subtitle || "");
-    setFormDesc(sol.shortDescription || "");
-    setFormFeatures(sol.features.join("\n"));
-    setFormImage(sol.bannerImage);
-    setFormStatus(sol.status);
-    setIsAddSolutionOpen(true);
-  };
-
-  // Handle solution submit
-  const handleSaveSolution = (e: React.FormEvent) => {
-    e.preventDefault();
-    const splittedFeatures = formFeatures
-      .split("\n")
-      .map((f) => f.trim())
-      .filter((f) => f.length > 0);
-
-    const matchedSubCat = subCategories.find((sc) => sc.slug === formSubCat);
-
-    if (editingSolution) {
-      setSolutions((prev) =>
-        prev.map((item) =>
-          item.id === editingSolution.id
-            ? {
-                ...item,
-                title: formTitle,
-                code: formCode,
-                category: formCategory,
-                subCategorySlug: formSubCat,
-                subCategoryTitle: matchedSubCat?.title || item.subCategoryTitle,
-                subtitle: formSubtitle,
-                shortDescription: formDesc,
-                features: splittedFeatures.length > 0 ? splittedFeatures : item.features,
-                bannerImage: formImage,
-                status: formStatus,
-              }
-            : item
-        )
-      );
-      setOrderNotification(`Saved changes for "${formTitle}".`);
-    } else {
-      const newSol: SolutionItem = {
-        id: `sol-${Date.now()}`,
-        slug: formTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-        code: formCode,
-        category: formCategory,
-        subCategorySlug: formSubCat,
-        subCategoryTitle: matchedSubCat?.title || "Specialized Engineering",
-        title: formTitle,
-        subtitle: formSubtitle,
-        shortDescription: formDesc,
-        features: splittedFeatures,
-        bannerImage: formImage,
-        status: formStatus,
-        orderIndex: solutions.length,
-      };
-
-      setSolutions((prev) => [newSol, ...prev]);
-      setOrderNotification(`Added new solution "${formTitle}".`);
-    }
-
-    setTimeout(() => setOrderNotification(null), 3000);
-    setIsAddSolutionOpen(false);
-  };
-
-  // Handle add new subcategory
-  const handleSaveSubCategory = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newSubTitle.trim()) return;
-
-    const newSlug = newSubTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    const newGroup: SubCategoryGroup = {
-      slug: newSlug,
-      code: newSubCode || "SUB",
-      title: newSubTitle,
-      subtitle: newSubSubtitle || "Specialized Industrial MEP Solutions",
-      category: newSubCategory,
-      compliance: newSubCompliance,
-      icon:
-        newSubCategory === "mechanical" ? (
-          <FaSnowflake className="text-blue-400" />
-        ) : newSubCategory === "electrical" ? (
-          <FaBolt className="text-amber-400" />
-        ) : (
-          <FaWater className="text-cyan-400" />
-        ),
+  // Helper: ensure Core Service exists in DB before updating its subServices
+  const persistCoreSubServices = async (core: CoreServiceGroup, updatedSubs: NestedSubServiceDraft[]) => {
+    const payload = {
+      id: core.id,
+      slug: core.slug,
+      code: core.code,
+      category: core.category,
+      title: core.title,
+      subtitle: core.subtitle,
+      shortDescription: core.shortDescription,
+      fullDescription: core.fullDescription,
+      icon: core.iconName,
+      bannerImage: core.bannerImage,
+      compliance: core.compliance,
+      problems: core.problems,
+      solutions: core.solutions,
+      scopeOfWork: core.scopeOfWork,
+      subServices: updatedSubs,
+      faqs: core.faqs,
+      sectors: core.sectors || null,
+      orderIndex: core.orderIndex,
     };
 
-    setSubCategories((prev) => [...prev, newGroup]);
-    setOrderNotification(`Added sub-category "${newSubTitle}".`);
-    setTimeout(() => setOrderNotification(null), 3000);
-    setIsAddSubCategoryOpen(false);
-    setNewSubTitle("");
-    setNewSubCode("");
-    setNewSubSubtitle("");
+    const url = core.isDbBacked ? `/api/admin/services/${core.id}` : `/api/admin/services`;
+    const method = core.isDbBacked ? "PUT" : "POST";
+
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const resData = await res.json();
+    if (!res.ok) {
+      throw new Error(resData.error || "Failed to persist sub-services to database");
+    }
+    return resData.service;
+  };
+
+  // Counts for top 4 pillar summary tabs
+  const counts = useMemo(() => {
+    return {
+      all: subServiceCards.length,
+      mechanical: subServiceCards.filter((s) => s.category === "mechanical").length,
+      electrical: subServiceCards.filter((s) => s.category === "electrical").length,
+      plumbing: subServiceCards.filter((s) => s.category === "plumbing").length,
+    };
+  }, [subServiceCards]);
+
+  // Filter cards
+  const filteredCards = useMemo(() => {
+    return subServiceCards.filter((sol) => {
+      if (activePillar !== "all" && sol.category !== activePillar) return false;
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        sol.title.toLowerCase().includes(q) ||
+        sol.code.toLowerCase().includes(q) ||
+        (sol.shortDescription || "").toLowerCase().includes(q) ||
+        sol.features.some((f) => f.toLowerCase().includes(q))
+      );
+    });
+  }, [subServiceCards, activePillar, searchQuery]);
+
+  // Visible Core Services grouped with their cards
+  const visibleCoreGroups = useMemo(() => {
+    return coreServices
+      .filter((core) => activePillar === "all" || core.category === activePillar)
+      .map((core) => ({
+        ...core,
+        items: filteredCards
+          .filter((c) => c.parentCoreSlug === core.slug)
+          .sort((a, b) => a.orderIndex - b.orderIndex),
+      }));
+  }, [coreServices, filteredCards, activePillar]);
+
+  // Open Core Service Modal (Add New or Edit Existing PDCP-level Core Service)
+  const openCreateCoreModal = () => {
+    setEditingCoreData(null);
+    setCoreModalOpen(true);
+  };
+
+  const openEditCoreModal = (core: CoreServiceGroup) => {
+    setEditingCoreData({
+      id: core.id,
+      isDbBacked: core.isDbBacked,
+      category: core.category,
+      code: core.code,
+      slug: core.slug,
+      title: core.title,
+      subtitle: core.subtitle,
+      shortDescription: core.shortDescription,
+      fullDescription: core.fullDescription,
+      icon: core.iconName,
+      bannerImage: core.bannerImage,
+      compliance: core.compliance,
+      problems: core.problems,
+      solutions: core.solutions,
+      scopeOfWork: core.scopeOfWork,
+      subServices: core.rawSubServices,
+      faqs: core.faqs,
+      sectors: core.sectors,
+    });
+    setCoreModalOpen(true);
+  };
+
+  const handleDeleteCoreService = (core: CoreServiceGroup) => {
+    const children = subServiceCards.filter((c) => c.parentCoreSlug === core.slug);
+    setDeleteConfirmTarget({
+      type: "core",
+      core,
+      childCount: children.length,
+      childTitles: children.map((c) => c.title),
+    });
+  };
+
+  const executeConfirmedDelete = async () => {
+    if (!deleteConfirmTarget) return;
+
+    setSavingAction(true);
+    try {
+      if (deleteConfirmTarget.type === "core") {
+        const { core } = deleteConfirmTarget;
+        if (core.isDbBacked) {
+          const res = await fetch(`/api/admin/services/${core.id}`, { method: "DELETE" });
+          if (!res.ok) {
+            const d = await res.json();
+            throw new Error(d.error || "Failed to delete Core Service");
+          }
+        }
+
+        // Also mark slug as deleted so baseline mockCore (like hvac) doesn't reappear
+        await fetch("/api/admin/services", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deleteSlug: core.slug }),
+        });
+
+        setDeleteConfirmTarget(null);
+        showToast("success", `Deleted Core Service "${core.title}" and its nested visibility.`);
+        await loadServicesFromDb();
+      } else {
+        const { card } = deleteConfirmTarget;
+        const targetCore = coreServices.find((c) => c.slug === card.parentCoreSlug);
+
+        if (card.standaloneDbId) {
+          await fetch(`/api/admin/services/${card.standaloneDbId}`, { method: "DELETE" });
+        }
+        if (targetCore) {
+          const filteredSubs = targetCore.rawSubServices.filter(
+            (s) => s.id !== card.id && s.slug !== card.slug
+          );
+          await persistCoreSubServices(targetCore, filteredSubs);
+        }
+
+        setDeleteConfirmTarget(null);
+        showToast("success", `Deleted "${card.title}" from database.`);
+        await loadServicesFromDb();
+      }
+    } catch (err: any) {
+      showToast("error", err.message);
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  // Sub-Service Modal handlers
+  const openAddSubModal = (coreSlug?: string) => {
+    const defaultCore =
+      coreServices.find((c) => c.slug === coreSlug) ||
+      coreServices.find((c) => activePillar === "all" || c.category === activePillar) ||
+      coreServices[0];
+
+    setEditingSubCard(null);
+    setSubFormTitle("");
+    setSubFormSlug("");
+    setSubFormCategory(defaultCore?.category || "mechanical");
+    setSubFormParentSlug(defaultCore?.slug || "hvac");
+    setSubFormShortDesc("");
+    setSubFormFullDesc("");
+    setSubFormFeatures("Turnkey Supply & Install\nBNBC & IEC Compliance\nPreventive Maintenance\n24/7 Corporate Support");
+    setSubFormImage(
+      defaultCore?.bannerImage ||
+        "https://images.unsplash.com/photo-1581092160607-ee22621dd758?q=80&w=1200&auto=format&fit=crop"
+    );
+    setSubFormStatus("ACTIVE");
+    setSubModalOpen(true);
+  };
+
+  const openEditSubModal = (card: SubServiceCardItem) => {
+    setEditingSubCard(card);
+    setSubFormTitle(card.title);
+    setSubFormSlug(card.slug);
+    setSubFormCategory(card.category);
+    setSubFormParentSlug(card.parentCoreSlug);
+    setSubFormShortDesc(card.shortDescription || "");
+    setSubFormFullDesc(card.fullDescription || "");
+    setSubFormFeatures(card.features.join("\n"));
+    setSubFormImage(card.bannerImage);
+    setSubFormStatus(card.status);
+    setSubModalOpen(true);
+  };
+
+  const handleSaveSubModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetCore = coreServices.find((c) => c.slug === subFormParentSlug);
+    if (!targetCore) {
+      showToast("error", "Please select a valid Parent Core Service.");
+      return;
+    }
+
+    const cleanSlug = (
+      subFormSlug.trim() ||
+      subFormTitle
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+    ).toLowerCase();
+
+    const parsedFeatures = subFormFeatures
+      .split("\n")
+      .map((f) => f.trim())
+      .filter(Boolean);
+
+    const newSubObj: NestedSubServiceDraft = {
+      id: editingSubCard?.id || `ss-${targetCore.slug}-${Date.now()}`,
+      slug: cleanSlug,
+      title: subFormTitle.trim(),
+      shortDesc: subFormShortDesc.trim(),
+      fullDesc: subFormFullDesc.trim() || subFormShortDesc.trim(),
+      features: parsedFeatures,
+      image: subFormImage || targetCore.bannerImage,
+    };
+
+    let nextSubs: NestedSubServiceDraft[];
+    if (editingSubCard) {
+      const existsInParent = targetCore.rawSubServices.some(
+        (s) => s.id === editingSubCard.id || s.slug === editingSubCard.slug
+      );
+      nextSubs = existsInParent
+        ? targetCore.rawSubServices.map((s) =>
+            s.id === editingSubCard.id || s.slug === editingSubCard.slug ? { ...s, ...newSubObj } : s
+          )
+        : [...targetCore.rawSubServices, newSubObj];
+    } else {
+      nextSubs = [...targetCore.rawSubServices, newSubObj];
+    }
+
+    setSavingAction(true);
+    try {
+      await persistCoreSubServices(targetCore, nextSubs);
+
+      // Sync standalone record if it exists in DB
+      if (editingSubCard?.standaloneDbId) {
+        await fetch(`/api/admin/manage-services/sub-service/${editingSubCard.standaloneDbId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: newSubObj.title,
+            shortDescription: newSubObj.shortDesc,
+            fullDescription: newSubObj.fullDesc,
+            bannerImage: newSubObj.image,
+            features: newSubObj.features,
+            parentFlagshipSlug: targetCore.slug,
+          }),
+        });
+      }
+
+      setSubModalOpen(false);
+      showToast(
+        "success",
+        editingSubCard
+          ? `Updated "${newSubObj.title}" in Supabase!`
+          : `Added "${newSubObj.title}" under ${targetCore.code} in Supabase!`
+      );
+      await loadServicesFromDb();
+    } catch (err: any) {
+      showToast("error", err.message);
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleDuplicateSubCard = async (card: SubServiceCardItem) => {
+    const targetCore = coreServices.find((c) => c.slug === card.parentCoreSlug);
+    if (!targetCore) return;
+
+    const dupSlug = `${card.slug}-copy-${Date.now().toString().slice(-4)}`;
+    const dupSub: NestedSubServiceDraft = {
+      id: `ss-${dupSlug}`,
+      slug: dupSlug,
+      title: `${card.title} (Copy)`,
+      shortDesc: card.shortDescription || "",
+      fullDesc: card.fullDescription || "",
+      features: [...card.features],
+      image: card.bannerImage,
+    };
+
+    setSavingAction(true);
+    try {
+      await persistCoreSubServices(targetCore, [...targetCore.rawSubServices, dupSub]);
+      showToast("success", `Duplicated "${card.title}" and saved to database.`);
+      await loadServicesFromDb();
+    } catch (err: any) {
+      showToast("error", err.message);
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleDeleteSubCard = (card: SubServiceCardItem) => {
+    setDeleteConfirmTarget({ type: "sub", card });
+  };
+
+  const moveSubCard = (cardId: string, direction: "up" | "down") => {
+    setSubServiceCards((prev) => {
+      const target = prev.find((c) => c.id === cardId);
+      if (!target) return prev;
+      const siblings = prev
+        .filter((c) => c.parentCoreSlug === target.parentCoreSlug)
+        .sort((a, b) => a.orderIndex - b.orderIndex);
+
+      const idx = siblings.findIndex((c) => c.id === cardId);
+      const swapIdx = direction === "up" ? idx - 1 : idx + 1;
+      if (swapIdx < 0 || swapIdx >= siblings.length) return prev;
+
+      const swapTarget = siblings[swapIdx];
+      setHasUnsavedOrder(true);
+      return prev.map((item) => {
+        if (item.id === target.id) return { ...item, orderIndex: swapTarget.orderIndex };
+        if (item.id === swapTarget.id) return { ...item, orderIndex: target.orderIndex };
+        return item;
+      });
+    });
+  };
+
+  const handleSaveOrder = async () => {
+    setSavingAction(true);
+    try {
+      // Persist new sub-service ordering inside each modified Core Service in DB
+      for (const core of coreServices) {
+        const orderedCards = subServiceCards
+          .filter((c) => c.parentCoreSlug === core.slug)
+          .sort((a, b) => a.orderIndex - b.orderIndex);
+
+        if (orderedCards.length > 0) {
+          const orderedRaw: NestedSubServiceDraft[] = orderedCards.map((c) => ({
+            id: c.id,
+            slug: c.slug,
+            title: c.title,
+            shortDesc: c.shortDescription || "",
+            fullDesc: c.fullDescription || "",
+            features: c.features,
+            image: c.bannerImage,
+          }));
+          if (core.isDbBacked) {
+            await persistCoreSubServices(core, orderedRaw);
+          }
+        }
+      }
+
+      const standaloneUpdates = subServiceCards
+        .filter((c) => c.standaloneDbId)
+        .map((c) => ({ id: c.standaloneDbId!, orderIndex: c.orderIndex }));
+
+      if (standaloneUpdates.length > 0) {
+        await fetch("/api/admin/services", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ updates: standaloneUpdates }),
+        });
+      }
+
+      setHasUnsavedOrder(false);
+      showToast("success", "Solution sequence saved to Supabase PostgreSQL!");
+    } catch (err: any) {
+      showToast("error", err.message);
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleToggleActive = async (slug: string, currentActive: boolean, label: string) => {
+    const nextActive = !currentActive;
+    setSavingAction(true);
+    try {
+      const res = await fetch("/api/admin/services", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toggleSlug: slug, isActive: nextActive }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to update active status");
+      }
+      if (Array.isArray(data.disabledSlugs)) {
+        setDisabledSlugs(data.disabledSlugs);
+      }
+      setSubServiceCards((prev) =>
+        prev.map((c) =>
+          c.slug.toLowerCase() === slug.toLowerCase()
+            ? { ...c, status: nextActive ? "ACTIVE" : "DRAFT" }
+            : c
+        )
+      );
+      showToast(
+        "success",
+        `"${label}" is now ${nextActive ? "ACTIVE (Visible on Website)" : "INACTIVE (Hidden from Website)"}.`
+      );
+    } catch (err: any) {
+      showToast("error", err.message);
+    } finally {
+      setSavingAction(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-[#060B14] text-slate-100 font-sans -m-6 p-6 sm:p-8 space-y-8">
       {/* ============================================================== */}
-      {/* 1. STICKY TOPBAR / BREADCRUMB & HEADER CONTROLS */}
+      {/* 1. STICKY TOPBAR / BREADCRUMB & QUICK ACTIONS */}
       {/* ============================================================== */}
       <div className="bg-[#0B1221] border border-white/[0.08] rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4 sticky top-4 z-30 backdrop-blur-md">
         <div className="flex flex-col gap-1">
-          {/* Breadcrumbs */}
           <div className="flex items-center gap-2 text-xs text-slate-400 font-medium">
             <Link href="/admin" className="hover:text-white transition-colors">
               Admin
@@ -617,16 +823,16 @@ function ManageSolutionsDashboard() {
 
           <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2.5">
             <span>MEP Enterprise CMS</span>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30">
-              v2.4
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+              <FaDatabase className="text-[9px]" />
+              <span>LIVE DB</span>
             </span>
           </h1>
         </div>
 
-        {/* Live Search & Quick Action Buttons */}
+        {/* Search & Quick Action Buttons */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Search Box */}
-          <div className="relative min-w-[240px] sm:min-w-[280px]">
+          <div className="relative min-w-[220px] sm:min-w-[260px]">
             <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs" />
             <input
               type="text"
@@ -646,45 +852,58 @@ function ManageSolutionsDashboard() {
             )}
           </div>
 
-          {/* Quick Actions */}
+          {/* Add Core Service (PDCP-level) */}
           <button
             type="button"
-            onClick={() => setIsAddSubCategoryOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-[#111B2E] hover:bg-[#182642] text-slate-300 hover:text-white text-xs font-bold border border-white/[0.08] transition-all flex items-center gap-1.5 active:scale-95 shadow-sm"
+            onClick={openCreateCoreModal}
+            className="px-3.5 py-2 rounded-xl bg-[#111B2E] hover:bg-[#182642] text-amber-300 hover:text-amber-200 text-xs font-extrabold border border-amber-500/30 transition-all flex items-center gap-1.5 active:scale-95 shadow-sm"
           >
-            <FaPlus className="text-amber-400 text-[10px]" />
-            <span>Add Sub-Category</span>
+            <FaPlus className="text-[10px]" />
+            <span>Add Core Service</span>
           </button>
 
+          {/* Add Sub-Service */}
           <button
             type="button"
-            onClick={() => openAddModal()}
+            onClick={() => openAddSubModal()}
             className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold transition-all flex items-center gap-2 shadow-lg shadow-blue-600/30 active:scale-95"
           >
             <FaPlus className="text-[11px]" />
-            <span>Add Solution</span>
+            <span>Add Sub-Service</span>
           </button>
         </div>
       </div>
 
-      {/* Floating Notification */}
-      {orderNotification && (
-        <div className="bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between shadow-lg animate-fadeIn">
+      {/* Notifications */}
+      {dbError && (
+        <div className="bg-amber-500/15 border border-amber-500/30 text-amber-300 px-4 py-3 rounded-xl text-xs font-semibold flex items-center gap-2">
+          <FaExclamationTriangle className="shrink-0" />
+          <span>{dbError}</span>
+        </div>
+      )}
+
+      {toast && (
+        <div
+          className={`px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between shadow-lg ${
+            toast.type === "success"
+              ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300"
+              : "bg-rose-500/20 border border-rose-500/40 text-rose-300"
+          }`}
+        >
           <div className="flex items-center gap-2">
-            <FaCheckCircle className="text-emerald-400 text-sm" />
-            <span>{orderNotification}</span>
+            <FaCheckCircle className="text-sm" />
+            <span>{toast.message}</span>
           </div>
-          <button onClick={() => setOrderNotification(null)} className="text-emerald-400 hover:text-white">
+          <button onClick={() => setToast(null)} className="hover:text-white">
             <FaTimes />
           </button>
         </div>
       )}
 
       {/* ============================================================== */}
-      {/* 2. DISCIPLINE PILLAR FILTER CARDS (4-Column Top Summary) */}
+      {/* 2. DISCIPLINE PILLAR FILTER CARDS (4-Column Top Grid) */}
       {/* ============================================================== */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Tab 1: All MEP Solutions */}
         <button
           type="button"
           onClick={() => setActivePillar("all")}
@@ -705,13 +924,12 @@ function ManageSolutionsDashboard() {
           <h3 className="font-heading text-sm font-bold text-white group-hover:text-blue-400 transition-colors">
             All MEP Solutions
           </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">Comprehensive multi-discipline catalog</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{coreServices.length} Core Services total</p>
           {activePillar === "all" && (
             <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-amber-400 to-cyan-400" />
           )}
         </button>
 
-        {/* Tab 2: Mechanical */}
         <button
           type="button"
           onClick={() => setActivePillar("mechanical")}
@@ -733,12 +951,9 @@ function ManageSolutionsDashboard() {
             Mechanical Solutions
           </h3>
           <p className="text-[11px] text-slate-400 mt-0.5">HVAC, Fire Safety & Gas Distribution</p>
-          {activePillar === "mechanical" && (
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-blue-500" />
-          )}
+          {activePillar === "mechanical" && <div className="absolute bottom-0 left-0 right-0 h-1 bg-blue-500" />}
         </button>
 
-        {/* Tab 3: Electrical */}
         <button
           type="button"
           onClick={() => setActivePillar("electrical")}
@@ -759,13 +974,10 @@ function ManageSolutionsDashboard() {
           <h3 className="font-heading text-sm font-bold text-white group-hover:text-amber-400 transition-colors">
             Electrical Solutions
           </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">Substations, Solar PV & Automation</p>
-          {activePillar === "electrical" && (
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-amber-500" />
-          )}
+          <p className="text-[11px] text-slate-400 mt-0.5">PDCP, Substations, Lighting & BMS</p>
+          {activePillar === "electrical" && <div className="absolute bottom-0 left-0 right-0 h-1 bg-amber-500" />}
         </button>
 
-        {/* Tab 4: Plumbing */}
         <button
           type="button"
           onClick={() => setActivePillar("plumbing")}
@@ -786,53 +998,45 @@ function ManageSolutionsDashboard() {
           <h3 className="font-heading text-sm font-bold text-white group-hover:text-cyan-400 transition-colors">
             Plumbing Solutions
           </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">Pumps, Water Treatment & Drainage</p>
-          {activePillar === "plumbing" && (
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-cyan-500" />
-          )}
+          <p className="text-[11px] text-slate-400 mt-0.5">Water Supply, Treatment & Solar</p>
+          {activePillar === "plumbing" && <div className="absolute bottom-0 left-0 right-0 h-1 bg-cyan-500" />}
         </button>
       </div>
 
       {/* ============================================================== */}
-      {/* 3. TOOLBAR CONTROLS: Filter Indicator, View Mode & Save Order */}
+      {/* 3. TOOLBAR CONTROLS */}
       {/* ============================================================== */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-[#0B1221] border border-white/[0.08] px-5 py-3.5 rounded-2xl">
         <div className="flex items-center gap-3">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-            Active View:
-          </span>
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Active View:</span>
           <span className="px-3 py-1 rounded-lg text-xs font-extrabold capitalize bg-[#111B2E] text-white border border-white/[0.08]">
-            {activePillar === "all" ? "All Engineering Solutions" : `${activePillar} Engineering`}
+            {activePillar === "all" ? "All Engineering Pillars" : `${activePillar} Solutions`}
           </span>
           <span className="text-xs text-slate-500">
-            ({filteredSolutions.length} displayed)
+            ({visibleCoreGroups.length} Core Services • {filteredCards.length} Sub-Services)
           </span>
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Unsaved Order Button */}
           {hasUnsavedOrder && (
             <button
               type="button"
+              disabled={savingAction}
               onClick={handleSaveOrder}
               className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-md shadow-amber-500/20 animate-pulse transition-all"
             >
               <FaSave className="text-xs" />
-              <span>Save Order Changes</span>
+              <span>{savingAction ? "Saving..." : "Save Order"}</span>
             </button>
           )}
 
-          {/* View Mode Toggle: Grid vs List */}
           <div className="flex items-center bg-[#111B2E] p-1 rounded-xl border border-white/[0.08]">
             <button
               type="button"
               onClick={() => setViewMode("grid")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
-                viewMode === "grid"
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : "text-slate-400 hover:text-white"
+                viewMode === "grid" ? "bg-blue-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
               }`}
-              title="2-Column Grid View"
             >
               <FaThLarge className="text-[11px]" />
               <span>Grid</span>
@@ -841,11 +1045,8 @@ function ManageSolutionsDashboard() {
               type="button"
               onClick={() => setViewMode("list")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
-                viewMode === "list"
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : "text-slate-400 hover:text-white"
+                viewMode === "list" ? "bg-blue-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
               }`}
-              title="Compact List View"
             >
               <FaList className="text-[11px]" />
               <span>List</span>
@@ -855,266 +1056,295 @@ function ManageSolutionsDashboard() {
       </div>
 
       {/* ============================================================== */}
-      {/* 4. COLLAPSIBLE SUB-CATEGORY ACCORDIONS & SOLUTION CARDS */}
+      {/* 4. CORE SERVICES (PDCP-LEVEL ACCORDIONS) & SUB-SERVICE CARDS */}
       {/* ============================================================== */}
-      <div className="space-y-6">
-        {groupedSubCategories.map((subCat) => {
-          const isCollapsed = Boolean(collapsedSubCats[subCat.slug]);
+      {loading ? (
+        <div className="p-16 text-center text-slate-400 text-sm">Loading MEP Services from Database...</div>
+      ) : (
+        <div className="space-y-6">
+          {visibleCoreGroups.map((core) => {
+            const isCollapsed = Boolean(collapsedCores[core.slug]);
+            const isCoreActive = !disabledSlugs.includes(core.slug.toLowerCase());
+            if (searchQuery.trim() && core.items.length === 0 && !core.title.toLowerCase().includes(searchQuery.toLowerCase())) {
+              return null;
+            }
 
-          // Hide subcategory section if search query active and has 0 items
-          if (searchQuery.trim() && subCat.items.length === 0) {
-            return null;
-          }
-
-          return (
-            <div
-              key={subCat.slug}
-              className="bg-[#0B1221] border border-white/[0.08] rounded-2xl overflow-hidden shadow-lg transition-all"
-            >
-              {/* Accordion Header */}
-              <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 bg-[#0d1629] border-b border-white/[0.08]">
-                <div
-                  onClick={() => toggleAccordion(subCat.slug)}
-                  className="flex items-center gap-3.5 cursor-pointer select-none group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-[#111B2E] border border-white/[0.08] flex items-center justify-center text-base">
-                    {subCat.icon}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-base sm:text-lg font-bold text-white group-hover:text-blue-400 transition-colors">
-                        {subCat.title}
-                      </h2>
-                      <span className="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                        {subCat.code}
-                      </span>
+            return (
+              <div
+                key={core.slug}
+                className={`bg-[#0B1221] border rounded-2xl overflow-hidden shadow-lg transition-all ${
+                  isCoreActive ? "border-white/[0.08]" : "border-rose-500/30 opacity-85"
+                }`}
+              >
+                {/* Core Service Header */}
+                <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 bg-[#0d1629] border-b border-white/[0.08]">
+                  <div
+                    onClick={() => setCollapsedCores((prev) => ({ ...prev, [core.slug]: !prev[core.slug] }))}
+                    className="flex items-center gap-3.5 cursor-pointer select-none group"
+                  >
+                    <div className="w-11 h-11 rounded-xl bg-[#111B2E] border border-white/[0.08] flex items-center justify-center text-lg">
+                      {renderIconByName(core.iconName, core.category)}
                     </div>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      {subCat.subtitle} •{" "}
-                      <span className="text-slate-500 font-mono text-[11px]">{subCat.compliance}</span>
-                    </p>
-                  </div>
-                </div>
-
-                {/* Right side controls: + Add Here, item badge & chevron */}
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => openAddModal(subCat.slug)}
-                    className="px-3 py-1.5 rounded-lg bg-[#111B2E] hover:bg-blue-600/30 text-slate-300 hover:text-white text-xs font-semibold border border-white/[0.08] hover:border-blue-500/50 transition-all flex items-center gap-1.5"
-                    title={`Add new solution under ${subCat.title}`}
-                  >
-                    <FaPlus className="text-[10px] text-blue-400" />
-                    <span>Add Here</span>
-                  </button>
-
-                  <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                    {subCat.items.length} Solutions
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => toggleAccordion(subCat.slug)}
-                    className="w-8 h-8 rounded-lg bg-[#111B2E] hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
-                  >
-                    <FaChevronDown
-                      className={`text-xs transition-transform duration-200 ${
-                        isCollapsed ? "" : "rotate-180"
-                      }`}
-                    />
-                  </button>
-                </div>
-              </div>
-
-              {/* Accordion Content */}
-              {!isCollapsed && (
-                <div className="p-4 sm:p-6 bg-[#060B14]/60">
-                  {subCat.items.length === 0 ? (
-                    <div className="p-8 text-center bg-[#111B2E]/50 rounded-2xl border border-dashed border-white/[0.08] space-y-3">
-                      <p className="text-xs sm:text-sm text-slate-400">
-                        No solutions registered under <strong>{subCat.title}</strong> yet.
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-base sm:text-lg font-bold text-white group-hover:text-blue-400 transition-colors">
+                          {core.title}
+                        </h2>
+                        <span className="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30">
+                          {core.code}
+                        </span>
+                        {core.isDbBacked && (
+                          <span className="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            DB SYNCED
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {core.subtitle || core.shortDescription} •{" "}
+                        <span className="text-slate-500 font-mono text-[11px]">
+                          {core.compliance.join(", ")}
+                        </span>
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => openAddModal(subCat.slug)}
-                        className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all inline-flex items-center gap-1.5 shadow-md"
-                      >
-                        <FaPlus className="text-[10px]" />
-                        <span>Create First {subCat.code} Solution</span>
-                      </button>
                     </div>
-                  ) : viewMode === "grid" ? (
-                    /* 2-Column Responsive Grid */
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                      {subCat.items.map((sol, index) => (
-                        <div
-                          key={sol.id}
-                          className="bg-[#111B2E] border border-white/[0.08] hover:border-blue-500/40 rounded-2xl p-5 sm:p-6 shadow-lg transition-all duration-200 flex flex-col justify-between group/card relative"
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ActiveToggleSwitch
+                      isActive={isCoreActive}
+                      disabled={savingAction}
+                      onClick={() => handleToggleActive(core.slug, isCoreActive, core.title)}
+                    />
+
+                    <Link
+                      href={`/solusion/${core.category}/${core.slug}`}
+                      target="_blank"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#111B2E] hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold border border-white/[0.08] flex items-center gap-1"
+                      title="View live Core Service page"
+                    >
+                      <FaExternalLinkAlt className="text-[10px] text-blue-400" />
+                      <span>Preview</span>
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => openEditCoreModal(core)}
+                      className="px-3 py-1.5 rounded-lg bg-[#111B2E] hover:bg-amber-500/20 text-amber-300 text-xs font-semibold border border-amber-500/30 flex items-center gap-1.5"
+                      title="Edit full Core Service (PDCP structure)"
+                    >
+                      <FaEdit className="text-[10px]" />
+                      <span>Edit Core</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCoreService(core)}
+                      disabled={savingAction}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#111B2E] hover:bg-rose-600 text-rose-400 hover:text-white text-xs font-semibold border border-rose-500/30 flex items-center gap-1 transition-colors"
+                      title="Delete Core Service"
+                    >
+                      <FaTrashAlt className="text-[10px]" />
+                      <span>Delete</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openAddSubModal(core.slug)}
+                      className="px-3 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white text-xs font-semibold border border-blue-500/30 transition-all flex items-center gap-1.5"
+                    >
+                      <FaPlus className="text-[10px]" />
+                      <span>Add Here</span>
+                    </button>
+
+                    <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                      {core.items.length}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => setCollapsedCores((prev) => ({ ...prev, [core.slug]: !prev[core.slug] }))}
+                      className="w-8 h-8 rounded-lg bg-[#111B2E] hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center"
+                    >
+                      <FaChevronDown
+                        className={`text-xs transition-transform duration-200 ${isCollapsed ? "" : "rotate-180"}`}
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Sub-Services Grid / List */}
+                {!isCollapsed && (
+                  <div className="p-4 sm:p-6 bg-[#060B14]/60">
+                    {core.items.length === 0 ? (
+                      <div className="p-8 text-center bg-[#111B2E]/50 rounded-2xl border border-dashed border-white/[0.08] space-y-3">
+                        <p className="text-xs sm:text-sm text-slate-400">
+                          No Sub-Services added under <strong>{core.title}</strong> yet.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => openAddSubModal(core.slug)}
+                          className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-md"
                         >
-                          {/* Card Header: Code Badge, Status Pill, Quick Actions */}
-                          <div className="flex items-center justify-between gap-3 pb-3.5 mb-3.5 border-b border-white/[0.08]">
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono text-xs font-black px-2.5 py-1 rounded-md bg-[#0B1221] text-blue-400 border border-blue-500/30">
+                          <FaPlus className="text-[10px]" />
+                          <span>Add First {core.code} Sub-Service</span>
+                        </button>
+                      </div>
+                    ) : viewMode === "grid" ? (
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        {core.items.map((sol, index) => (
+                          <div
+                            key={sol.id}
+                            className="bg-[#111B2E] border border-white/[0.08] hover:border-blue-500/40 rounded-2xl p-5 sm:p-6 shadow-lg transition-all duration-200 flex flex-col justify-between group/card"
+                          >
+                            {/* Card Header */}
+                            <div className="flex items-center justify-between gap-3 pb-3.5 mb-3.5 border-b border-white/[0.08]">
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-xs font-black px-2.5 py-1 rounded-md bg-[#0B1221] text-blue-400 border border-blue-500/30">
+                                  {sol.code}
+                                </span>
+                                <ActiveToggleSwitch
+                                  isActive={sol.status === "ACTIVE"}
+                                  disabled={savingAction}
+                                  onClick={() => handleToggleActive(sol.slug, sol.status === "ACTIVE", sol.title)}
+                                />
+                              </div>
+
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => moveSubCard(sol.id, "up")}
+                                  disabled={index === 0}
+                                  className="w-7 h-7 rounded-lg bg-[#0B1221] hover:bg-slate-800 disabled:opacity-30 text-slate-400 hover:text-white flex items-center justify-center border border-white/[0.06]"
+                                  title="Move Up"
+                                >
+                                  <FaChevronUp className="text-[10px]" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => moveSubCard(sol.id, "down")}
+                                  disabled={index === core.items.length - 1}
+                                  className="w-7 h-7 rounded-lg bg-[#0B1221] hover:bg-slate-800 disabled:opacity-30 text-slate-400 hover:text-white flex items-center justify-center border border-white/[0.06]"
+                                  title="Move Down"
+                                >
+                                  <FaChevronDown className="text-[10px]" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDuplicateSubCard(sol)}
+                                  className="w-7 h-7 rounded-lg bg-[#0B1221] hover:bg-slate-800 text-slate-400 hover:text-amber-400 flex items-center justify-center border border-white/[0.06]"
+                                  title="Duplicate"
+                                >
+                                  <FaCopy className="text-[10px]" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openEditSubModal(sol)}
+                                  className="w-7 h-7 rounded-lg bg-[#0B1221] hover:bg-blue-600 text-slate-400 hover:text-white flex items-center justify-center border border-white/[0.06]"
+                                  title="Quick Edit"
+                                >
+                                  <FaEdit className="text-[10px]" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteSubCard(sol)}
+                                  className="w-7 h-7 rounded-lg bg-[#0B1221] hover:bg-rose-600 text-slate-400 hover:text-white flex items-center justify-center border border-white/[0.06]"
+                                  title="Delete"
+                                >
+                                  <FaTrashAlt className="text-[10px]" />
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Card Body */}
+                            <div className="space-y-4">
+                              <div className="flex gap-4 items-start">
+                                <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden bg-slate-900 border border-white/[0.08] shrink-0">
+                                  <Image
+                                    src={sol.bannerImage || "/images/company-info.png"}
+                                    alt={sol.title}
+                                    fill
+                                    className="object-cover group-hover/card:scale-105 transition-transform duration-500"
+                                  />
+                                  <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/75 text-[9px] font-mono font-bold text-white">
+                                    {sol.category.slice(0, 4).toUpperCase()}
+                                  </span>
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                  <h3 className="font-heading font-extrabold text-white text-base leading-snug group-hover/card:text-blue-400 transition-colors truncate">
+                                    {sol.title}
+                                  </h3>
+                                  <p className="text-xs text-slate-400 line-clamp-2 mt-1.5 leading-relaxed">
+                                    {sol.shortDescription}
+                                  </p>
+                                </div>
+                              </div>
+
+                              {/* 2x2 Key Deliverables / Solutions we cover */}
+                              <div className="pt-2 border-t border-white/[0.06]">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-2">
+                                  Solutions Covered ({sol.features.length}):
+                                </span>
+                                <div className="grid grid-cols-2 gap-2">
+                                  {sol.features.slice(0, 4).map((spec, sIdx) => (
+                                    <div
+                                      key={sIdx}
+                                      className="p-2 rounded-lg bg-[#0B1221] border border-white/[0.05] flex items-center gap-2 text-xs text-slate-300"
+                                    >
+                                      <FaCheckCircle className="text-blue-400 text-[11px] shrink-0" />
+                                      <span className="truncate">{spec}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Card Footer */}
+                            <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs text-slate-400">
+                              <Link
+                                href={`/admin/manage-solusions/edit?id=${sol.standaloneDbId || sol.id}&parent=${core.slug}`}
+                                className="text-amber-400 hover:text-amber-300 font-semibold text-[11px]"
+                              >
+                                Full Specs Editor →
+                              </Link>
+                              <Link
+                                href={`/solusion/${sol.category}/${core.slug}/${sol.slug}`}
+                                target="_blank"
+                                className="text-blue-400 hover:text-blue-300 font-bold flex items-center gap-1 transition-colors"
+                              >
+                                <span>Preview</span>
+                                <FaExternalLinkAlt className="text-[9px]" />
+                              </Link>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      /* Compact List View */
+                      <div className="space-y-2.5">
+                        {core.items.map((sol, index) => (
+                          <div
+                            key={sol.id}
+                            className="p-3.5 sm:p-4 rounded-xl bg-[#111B2E] border border-white/[0.08] hover:border-blue-500/40 flex flex-wrap items-center justify-between gap-4 transition-all"
+                          >
+                            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                              <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#0B1221] text-blue-400 border border-blue-500/30 shrink-0">
                                 {sol.code}
                               </span>
-                              <span
-                                className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${
-                                  sol.status === "ACTIVE"
-                                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                                    : "bg-slate-700/30 text-slate-400 border-slate-600"
-                                }`}
-                              >
-                                {sol.status}
-                              </span>
-                            </div>
-
-                            {/* Quick Action Buttons: Move Up/Down, Edit, Duplicate, Delete */}
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => moveSolution(sol.id, "up")}
-                                disabled={index === 0}
-                                className="w-7 h-7 rounded-lg bg-[#0B1221] hover:bg-slate-800 disabled:opacity-30 text-slate-400 hover:text-white flex items-center justify-center text-xs transition-colors border border-white/[0.06]"
-                                title="Move Up"
-                              >
-                                <FaChevronUp className="text-[10px]" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => moveSolution(sol.id, "down")}
-                                disabled={index === subCat.items.length - 1}
-                                className="w-7 h-7 rounded-lg bg-[#0B1221] hover:bg-slate-800 disabled:opacity-30 text-slate-400 hover:text-white flex items-center justify-center text-xs transition-colors border border-white/[0.06]"
-                                title="Move Down"
-                              >
-                                <FaChevronDown className="text-[10px]" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDuplicateSolution(sol)}
-                                className="w-7 h-7 rounded-lg bg-[#0B1221] hover:bg-slate-800 text-slate-400 hover:text-amber-400 flex items-center justify-center text-xs transition-colors border border-white/[0.06]"
-                                title="Duplicate Solution"
-                              >
-                                <FaCopy className="text-[10px]" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openEditModal(sol)}
-                                className="w-7 h-7 rounded-lg bg-[#0B1221] hover:bg-blue-600 text-slate-400 hover:text-white flex items-center justify-center text-xs transition-colors border border-white/[0.06]"
-                                title="Edit Solution"
-                              >
-                                <FaEdit className="text-[10px]" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteSolution(sol.id, sol.title)}
-                                className="w-7 h-7 rounded-lg bg-[#0B1221] hover:bg-rose-600 text-slate-400 hover:text-white flex items-center justify-center text-xs transition-colors border border-white/[0.06]"
-                                title="Delete Solution"
-                              >
-                                <FaTrashAlt className="text-[10px]" />
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Card Body: Thumbnail, Title, Description, 2x2 Specs Grid */}
-                          <div className="space-y-4">
-                            <div className="flex gap-4 items-start">
-                              {/* High contrast thumbnail */}
-                              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden bg-slate-900 border border-white/[0.08] shrink-0">
-                                <Image
-                                  src={sol.bannerImage || "/images/company-info.png"}
-                                  alt={sol.title}
-                                  fill
-                                  className="object-cover group-hover/card:scale-105 transition-transform duration-500"
-                                />
-                                <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/75 text-[9px] font-mono font-bold text-white backdrop-blur-xs">
-                                  {sol.category.slice(0, 4).toUpperCase()}
-                                </span>
-                              </div>
-
-                              <div className="min-w-0 flex-1">
-                                <h3 className="font-heading font-extrabold text-white text-base leading-snug group-hover/card:text-blue-400 transition-colors truncate">
-                                  {sol.title}
-                                </h3>
-                                <p className="text-xs text-amber-400 font-medium line-clamp-1 mt-0.5">
-                                  {sol.subtitle || "Industrial grade turnkey execution"}
-                                </p>
-                                <p className="text-xs text-slate-400 line-clamp-2 mt-1.5 leading-relaxed">
-                                  {sol.shortDescription}
-                                </p>
+                              <div className="min-w-0">
+                                <h4 className="font-bold text-white text-sm truncate">{sol.title}</h4>
+                                <p className="text-xs text-slate-400 truncate mt-0.5">{sol.shortDescription}</p>
                               </div>
                             </div>
 
-                            {/* 2x2 Key Technical Deliverables / Specs Grid */}
-                            <div className="pt-2 border-t border-white/[0.06]">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-2">
-                                Key Deliverables & Specifications:
-                              </span>
-                              <div className="grid grid-cols-2 gap-2">
-                                {sol.features.slice(0, 4).map((spec, sIdx) => (
-                                  <div
-                                    key={sIdx}
-                                    className="p-2 rounded-lg bg-[#0B1221] border border-white/[0.05] flex items-center gap-2 text-xs text-slate-300"
-                                  >
-                                    <FaCheckCircle className="text-blue-400 text-[11px] shrink-0" />
-                                    <span className="truncate">{spec}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Card Footer: Live Link / Deep Route */}
-                          <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs text-slate-400">
-                            <span className="font-mono text-[11px] text-slate-500">
-                              /solusion/{sol.category}/{sol.subCategorySlug}/{sol.slug}
-                            </span>
-                            <Link
-                              href={`/solusion/${sol.category}/${sol.subCategorySlug}/${sol.slug}`}
-                              target="_blank"
-                              className="text-blue-400 hover:text-blue-300 font-bold flex items-center gap-1 transition-colors"
-                            >
-                              <span>Preview</span>
-                              <FaExternalLinkAlt className="text-[9px]" />
-                            </Link>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    /* Compact List View */
-                    <div className="space-y-2.5">
-                      {subCat.items.map((sol, index) => (
-                        <div
-                          key={sol.id}
-                          className="p-3.5 sm:p-4 rounded-xl bg-[#111B2E] border border-white/[0.08] hover:border-blue-500/40 flex flex-wrap items-center justify-between gap-4 transition-all"
-                        >
-                          <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                            <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#0B1221] text-blue-400 border border-blue-500/30 shrink-0">
-                              {sol.code}
-                            </span>
-                            <div className="min-w-0">
-                              <h4 className="font-bold text-white text-sm truncate">{sol.title}</h4>
-                              <p className="text-xs text-slate-400 truncate mt-0.5">
-                                {sol.shortDescription}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-4">
-                            <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                                sol.status === "ACTIVE"
-                                  ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                                  : "bg-slate-700/30 text-slate-400 border-slate-600"
-                              }`}
-                            >
-                              {sol.status}
-                            </span>
-
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-2">
+                              <ActiveToggleSwitch
+                                isActive={sol.status === "ACTIVE"}
+                                disabled={savingAction}
+                                onClick={() => handleToggleActive(sol.slug, sol.status === "ACTIVE", sol.title)}
+                              />
                               <button
                                 type="button"
-                                onClick={() => moveSolution(sol.id, "up")}
+                                onClick={() => moveSubCard(sol.id, "up")}
                                 disabled={index === 0}
                                 className="w-7 h-7 rounded bg-[#0B1221] hover:bg-slate-800 disabled:opacity-30 text-slate-400 hover:text-white flex items-center justify-center text-xs"
                               >
@@ -1122,85 +1352,122 @@ function ManageSolutionsDashboard() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => moveSolution(sol.id, "down")}
-                                disabled={index === subCat.items.length - 1}
+                                onClick={() => moveSubCard(sol.id, "down")}
+                                disabled={index === core.items.length - 1}
                                 className="w-7 h-7 rounded bg-[#0B1221] hover:bg-slate-800 disabled:opacity-30 text-slate-400 hover:text-white flex items-center justify-center text-xs"
                               >
                                 <FaChevronDown className="text-[10px]" />
                               </button>
                               <button
                                 type="button"
-                                onClick={() => openEditModal(sol)}
+                                onClick={() => openEditSubModal(sol)}
                                 className="w-7 h-7 rounded bg-[#0B1221] hover:bg-blue-600 text-slate-400 hover:text-white flex items-center justify-center text-xs"
                               >
                                 <FaEdit className="text-[10px]" />
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDeleteSolution(sol.id, sol.title)}
+                                onClick={() => handleDeleteSubCard(sol)}
                                 className="w-7 h-7 rounded bg-[#0B1221] hover:bg-rose-600 text-slate-400 hover:text-white flex items-center justify-center text-xs"
                               >
                                 <FaTrashAlt className="text-[10px]" />
                               </button>
                             </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* ============================================================== */}
-      {/* 5. ADD / EDIT SOLUTION MODAL */}
+      {/* 5. FULL CORE SERVICE MODAL (PDCP STRUCTURE) */}
       {/* ============================================================== */}
-      {isAddSolutionOpen && (
+      {coreModalOpen && (
+        <CoreServiceModal
+          initialData={editingCoreData}
+          defaultCategory={activePillar !== "all" ? activePillar : "electrical"}
+          onClose={() => {
+            setCoreModalOpen(false);
+            setEditingCoreData(null);
+          }}
+          onSuccess={async (saved, mode) => {
+            setCoreModalOpen(false);
+            setEditingCoreData(null);
+            showToast(
+              "success",
+              mode === "create"
+                ? `Created new Core Service "${saved.title}" in Supabase!`
+                : `Updated Core Service "${saved.title}" in Supabase!`
+            );
+            await loadServicesFromDb();
+          }}
+        />
+      )}
+
+      {/* ============================================================== */}
+      {/* 6. QUICK SUB-SERVICE MODAL */}
+      {/* ============================================================== */}
+      {subModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0B1221] border border-white/[0.1] rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 space-y-6 animate-fadeIn">
+          <div className="bg-[#0B1221] border border-white/[0.1] rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 space-y-5">
             <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
               <div>
                 <h3 className="text-lg font-bold text-white">
-                  {editingSolution ? `Edit Solution: ${editingSolution.title}` : "Add New MEP Solution"}
+                  {editingSubCard ? `Edit Sub-Service: ${editingSubCard.title}` : "Add New Sub-Service"}
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Configure technical deliverables, media and engineering metadata.
+                  Configure Sub-Service details and "Solutions we cover" deliverables.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setIsAddSolutionOpen(false)}
+                onClick={() => setSubModalOpen(false)}
                 className="w-8 h-8 rounded-full bg-[#111B2E] text-slate-400 hover:text-white flex items-center justify-center"
               >
                 <FaTimes />
               </button>
             </div>
 
-            <form onSubmit={handleSaveSolution} className="space-y-4 text-xs sm:text-sm">
+            <form onSubmit={handleSaveSubModal} className="space-y-4 text-xs sm:text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <label className="font-bold text-slate-300">Solution Title *</label>
+                  <label className="font-bold text-slate-300">Sub-Service Title *</label>
                   <input
                     type="text"
                     required
-                    value={formTitle}
-                    onChange={(e) => setFormTitle(e.target.value)}
-                    placeholder="e.g. VRF Multi-Split Inverter"
+                    value={subFormTitle}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSubFormTitle(val);
+                      if (!editingSubCard) {
+                        setSubFormSlug(
+                          val
+                            .toLowerCase()
+                            .trim()
+                            .replace(/[^a-z0-9]+/g, "-")
+                            .replace(/^-+|-+$/g, "")
+                        );
+                      }
+                    }}
+                    placeholder="e.g. Renewable Energy Power Systems"
                     className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="font-bold text-slate-300">Solution Code (ID) *</label>
+                  <label className="font-bold text-slate-300">URL Slug *</label>
                   <input
                     type="text"
                     required
-                    value={formCode}
-                    onChange={(e) => setFormCode(e.target.value)}
-                    placeholder="e.g. MECH-01"
+                    value={subFormSlug}
+                    onChange={(e) => setSubFormSlug(e.target.value.toLowerCase())}
+                    placeholder="e.g. renewable-energy"
                     className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none"
                   />
                 </div>
@@ -1210,8 +1477,13 @@ function ManageSolutionsDashboard() {
                 <div className="flex flex-col gap-1.5">
                   <label className="font-bold text-slate-300">Discipline Pillar *</label>
                   <select
-                    value={formCategory}
-                    onChange={(e) => setFormCategory(e.target.value as any)}
+                    value={subFormCategory}
+                    onChange={(e) => {
+                      const cat = e.target.value as "mechanical" | "electrical" | "plumbing";
+                      setSubFormCategory(cat);
+                      const firstCore = coreServices.find((c) => c.category === cat);
+                      if (firstCore) setSubFormParentSlug(firstCore.slug);
+                    }}
                     className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
                   >
                     <option value="mechanical">Mechanical Engineering</option>
@@ -1221,17 +1493,17 @@ function ManageSolutionsDashboard() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="font-bold text-slate-300">Sub-Category *</label>
+                  <label className="font-bold text-slate-300">Parent Core Service *</label>
                   <select
-                    value={formSubCat}
-                    onChange={(e) => setFormSubCat(e.target.value)}
+                    value={subFormParentSlug}
+                    onChange={(e) => setSubFormParentSlug(e.target.value)}
                     className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
                   >
-                    {subCategories
-                      .filter((sc) => sc.category === formCategory)
-                      .map((sc) => (
-                        <option key={sc.slug} value={sc.slug}>
-                          {sc.title} ({sc.code})
+                    {coreServices
+                      .filter((c) => c.category === subFormCategory)
+                      .map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.title} ({c.code})
                         </option>
                       ))}
                   </select>
@@ -1239,76 +1511,65 @@ function ManageSolutionsDashboard() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="font-bold text-slate-300">Subtitle / Tagline</label>
-                <input
-                  type="text"
-                  value={formSubtitle}
-                  onChange={(e) => setFormSubtitle(e.target.value)}
-                  placeholder="e.g. Tropical high-COP outdoor units with independent zoning"
-                  className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="font-bold text-slate-300">Technical Overview</label>
+                <label className="font-bold text-slate-300">Short Description</label>
                 <textarea
                   rows={2}
-                  value={formDesc}
-                  onChange={(e) => setFormDesc(e.target.value)}
-                  placeholder="Engineering narrative describing field deployment and specifications..."
+                  value={subFormShortDesc}
+                  onChange={(e) => setSubFormShortDesc(e.target.value)}
+                  placeholder="Concise 2-line summary..."
                   className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none resize-none"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="font-bold text-slate-300">Key Specifications (1 per line)</label>
+                <label className="font-bold text-slate-300">Full Engineering Overview</label>
                 <textarea
-                  rows={3}
-                  value={formFeatures}
-                  onChange={(e) => setFormFeatures(e.target.value)}
-                  placeholder="Inverter Twin Rotary&#10;ASHRAE 90.1 Compliance&#10;Touch Screen BMS Sync&#10;R410A Eco Refrigerant"
-                  className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none font-mono text-xs resize-none"
+                  rows={2}
+                  value={subFormFullDesc}
+                  onChange={(e) => setSubFormFullDesc(e.target.value)}
+                  placeholder="Detailed technical description for Engineering Overview card..."
+                  className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none resize-none"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-bold text-slate-300">Banner Image URL</label>
-                  <input
-                    type="url"
-                    value={formImage}
-                    onChange={(e) => setFormImage(e.target.value)}
-                    placeholder="https://images.unsplash.com/..."
-                    className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
-                  />
-                </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="font-bold text-amber-300">
+                  Solutions We Cover / Key Features (1 per line)
+                </label>
+                <textarea
+                  rows={4}
+                  value={subFormFeatures}
+                  onChange={(e) => setSubFormFeatures(e.target.value)}
+                  placeholder="Solar Power Station&#10;On-Grid Solar System&#10;Off-Grid Solar System&#10;Hybrid Solar Power System"
+                  className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs focus:outline-none resize-none"
+                />
+              </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-bold text-slate-300">Publication Status</label>
-                  <select
-                    value={formStatus}
-                    onChange={(e) => setFormStatus(e.target.value as any)}
-                    className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
-                  >
-                    <option value="ACTIVE">ACTIVE (Published)</option>
-                    <option value="DRAFT">DRAFT (Hidden)</option>
-                  </select>
-                </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="font-bold text-slate-300">Thumbnail Image URL</label>
+                <input
+                  type="url"
+                  value={subFormImage}
+                  onChange={(e) => setSubFormImage(e.target.value)}
+                  placeholder="https://images.unsplash.com/..."
+                  className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
+                />
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/[0.08]">
                 <button
                   type="button"
-                  onClick={() => setIsAddSolutionOpen(false)}
+                  onClick={() => setSubModalOpen(false)}
                   className="px-4 py-2 rounded-xl bg-[#111B2E] text-slate-300 hover:text-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold shadow-md shadow-blue-600/30"
+                  disabled={savingAction}
+                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold shadow-md shadow-blue-600/30"
                 >
-                  {editingSolution ? "Update Solution" : "Save Solution"}
+                  {savingAction ? "Saving..." : editingSubCard ? "Update Sub-Service" : "Save Sub-Service"}
                 </button>
               </div>
             </form>
@@ -1317,105 +1578,93 @@ function ManageSolutionsDashboard() {
       )}
 
       {/* ============================================================== */}
-      {/* 6. ADD SUB-CATEGORY MODAL */}
+      {/* 7. DELETE WARNING & CONFIRMATION MODAL */}
       {/* ============================================================== */}
-      {isAddSubCategoryOpen && (
+      {deleteConfirmTarget && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0B1221] border border-white/[0.1] rounded-3xl w-full max-w-lg shadow-2xl p-6 sm:p-8 space-y-5 animate-fadeIn">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-              <div>
-                <h3 className="text-lg font-bold text-white">Add New Sub-Category</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Group specialized engineering solutions under a new heading.
+          <div className="bg-[#0B1221] border border-rose-500/40 rounded-3xl w-full max-w-lg shadow-2xl p-6 sm:p-7 space-y-5">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center text-xl shrink-0">
+                <FaExclamationTriangle />
+              </div>
+              <div className="flex-1 min-w-0">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-rose-400 block">
+                  Permanent Deletion Warning
+                </span>
+                <h3 className="text-lg font-extrabold text-white mt-0.5">
+                  {deleteConfirmTarget.type === "core"
+                    ? `Delete "${deleteConfirmTarget.core.title}"?`
+                    : `Delete "${deleteConfirmTarget.card.title}"?`}
+                </h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  {deleteConfirmTarget.type === "core" ? (
+                    <>
+                      Code: <strong className="text-slate-200 font-mono">{deleteConfirmTarget.core.code}</strong>
+                    </>
+                  ) : (
+                    <>
+                      Under Core Service:{" "}
+                      <strong className="text-slate-200">{deleteConfirmTarget.card.parentCoreTitle}</strong>
+                    </>
+                  )}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setIsAddSubCategoryOpen(false)}
-                className="w-8 h-8 rounded-full bg-[#111B2E] text-slate-400 hover:text-white flex items-center justify-center"
+                onClick={() => setDeleteConfirmTarget(null)}
+                disabled={savingAction}
+                className="w-8 h-8 rounded-full bg-[#111B2E] text-slate-400 hover:text-white flex items-center justify-center shrink-0"
               >
                 <FaTimes />
               </button>
             </div>
 
-            <form onSubmit={handleSaveSubCategory} className="space-y-4 text-xs sm:text-sm">
-              <div className="flex flex-col gap-1.5">
-                <label className="font-bold text-slate-300">Sub-Category Title *</label>
-                <input
-                  type="text"
-                  required
-                  value={newSubTitle}
-                  onChange={(e) => setNewSubTitle(e.target.value)}
-                  placeholder="e.g. Geothermal & Heat Recovery"
-                  className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
-                />
+            {deleteConfirmTarget.type === "core" && deleteConfirmTarget.childCount > 0 ? (
+              <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 space-y-2.5">
+                <p className="text-xs font-bold text-rose-300 flex items-center gap-2">
+                  <FaExclamationTriangle className="shrink-0" />
+                  <span>
+                    Warning: {deleteConfirmTarget.childCount} Sub-Service
+                    {deleteConfirmTarget.childCount > 1 ? "s" : ""} exist under this service!
+                  </span>
+                </p>
+                <ul className="space-y-1 max-h-32 overflow-y-auto pl-2 text-xs text-slate-300">
+                  {deleteConfirmTarget.childTitles.map((t, i) => (
+                    <li key={i} className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0" />
+                      <span className="truncate">{t}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-[11px] text-rose-200/80 pt-1 border-t border-rose-500/20">
+                  Deleting this Core Service will remove it and hide all {deleteConfirmTarget.childCount} sub-service(s) from the live website. If you only want to hide it temporarily, click Cancel and toggle <strong>Inactive</strong> instead.
+                </p>
               </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-bold text-slate-300">Category Code *</label>
-                  <input
-                    type="text"
-                    required
-                    value={newSubCode}
-                    onChange={(e) => setNewSubCode(e.target.value)}
-                    placeholder="e.g. GTHR"
-                    className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-bold text-slate-300">Parent Pillar *</label>
-                  <select
-                    value={newSubCategory}
-                    onChange={(e) => setNewSubCategory(e.target.value as any)}
-                    className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
-                  >
-                    <option value="mechanical">Mechanical</option>
-                    <option value="electrical">Electrical</option>
-                    <option value="plumbing">Plumbing</option>
-                  </select>
-                </div>
+            ) : (
+              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 leading-relaxed">
+                This action will remove this item from both the Admin dashboard and the live website. Are you sure you want to proceed?
               </div>
+            )}
 
-              <div className="flex flex-col gap-1.5">
-                <label className="font-bold text-slate-300">Subtitle</label>
-                <input
-                  type="text"
-                  value={newSubSubtitle}
-                  onChange={(e) => setNewSubSubtitle(e.target.value)}
-                  placeholder="e.g. Ground-source heat pumps and energy recovery"
-                  className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="font-bold text-slate-300">Compliance & Codes</label>
-                <input
-                  type="text"
-                  value={newSubCompliance}
-                  onChange={(e) => setNewSubCompliance(e.target.value)}
-                  placeholder="BNBC, ASHRAE, NFPA"
-                  className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none font-mono text-xs"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/[0.08]">
-                <button
-                  type="button"
-                  onClick={() => setIsAddSubCategoryOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-[#111B2E] text-slate-300 hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold"
-                >
-                  Create Sub-Category
-                </button>
-              </div>
-            </form>
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-white/[0.08]">
+              <button
+                type="button"
+                disabled={savingAction}
+                onClick={() => setDeleteConfirmTarget(null)}
+                className="px-4 py-2.5 rounded-xl bg-[#111B2E] hover:bg-slate-800 text-slate-200 text-xs font-bold border border-white/[0.08] transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingAction}
+                onClick={executeConfirmedDelete}
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-extrabold flex items-center gap-2 shadow-lg shadow-rose-600/30 transition-all"
+              >
+                <FaTrashAlt className="text-[11px]" />
+                <span>{savingAction ? "Deleting..." : "Confirm Delete"}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

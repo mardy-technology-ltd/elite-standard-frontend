@@ -21,6 +21,24 @@ async function getSubServiceData(parentSlug: string, subSlug: string, category?:
   sub: SubServiceDetail;
 } | null> {
   try {
+    try {
+      const settings = await prisma.siteSetting.findMany({
+        where: { key: { in: ["disabled_service_slugs", "deleted_service_slugs"] } },
+      });
+      const disabledSet = new Set<string>();
+      for (const setting of settings) {
+        if (setting?.value) {
+          const parsed = JSON.parse(setting.value);
+          if (Array.isArray(parsed)) {
+            parsed.forEach((s: string) => disabledSet.add(String(s).toLowerCase()));
+          }
+        }
+      }
+      if (disabledSet.has(subSlug.toLowerCase()) || disabledSet.has(parentSlug.toLowerCase())) {
+        return null;
+      }
+    } catch {}
+
     const parentFlagship = getFlagshipDomain(parentSlug);
 
     // 1. Check if the sub-service exists as an individual record in DB

@@ -24,6 +24,24 @@ interface ServicePageProps {
   };
 }
 
+async function getDisabledServiceSlugs(): Promise<Set<string>> {
+  const hidden = new Set<string>();
+  try {
+    const settings = await prisma.siteSetting.findMany({
+      where: { key: { in: ["disabled_service_slugs", "deleted_service_slugs"] } },
+    });
+    for (const setting of settings) {
+      if (setting?.value) {
+        const parsed = JSON.parse(setting.value);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((s: string) => hidden.add(String(s).toLowerCase()));
+        }
+      }
+    }
+  } catch {}
+  return hidden;
+}
+
 async function getRelatedProjects(serviceCategory: string): Promise<ProjectItem[]> {
   try {
     const dbProjects = await prisma.project.findMany({
@@ -155,7 +173,12 @@ async function getService(slug: string, category?: string): Promise<ServiceItem 
             image: rel.bannerImage || combinedSubServices[matchedIdx].image,
             sliderImages: relSliderImages.length > 0 ? relSliderImages : combinedSubServices[matchedIdx].sliderImages,
           };
-        } else if (rel.title !== domainOverview?.title && rel.code !== domainOverview?.code) {
+        } else if (
+          rel.id !== primary?.id &&
+          rel.slug !== primary?.slug &&
+          rel.title !== domainOverview?.title &&
+          rel.code !== domainOverview?.code
+        ) {
           // If it's a new custom sub-service in DB (e.g. "Elite Solar Energy Solution - EPC"), attach it
           const alreadyExists = combinedSubServices.some(
             (sub) => sub.title?.toLowerCase() === rel.title?.toLowerCase() || sub.slug === rel.slug
@@ -203,6 +226,12 @@ async function getService(slug: string, category?: string): Promise<ServiceItem 
 
       if (isFlagshipRequested && domainOverview) {
         const determinedCategory = domainOverview.category || category || (["hvac", "fdps", "guds"].includes(cleanKey) ? "mechanical" : ["pdcp", "eels", "iba"].includes(cleanKey) ? "electrical" : "plumbing");
+        const disabledSet = await getDisabledServiceSlugs();
+        const activeSubServices = combinedSubServices.filter(
+          (sub) =>
+            sub?.status !== "DRAFT" &&
+            !disabledSet.has(String(sub?.slug || "").toLowerCase())
+        );
 
         return {
           id: primary?.id || `flagship-${cleanKey}`,
@@ -220,13 +249,20 @@ async function getService(slug: string, category?: string): Promise<ServiceItem 
           problems: primary?.problems && primary.problems.length > 0 ? primary.problems : [],
           solutions: primary?.solutions && primary.solutions.length > 0 ? primary.solutions : [],
           scopeOfWork: primary?.scopeOfWork && primary.scopeOfWork.length > 0 ? primary.scopeOfWork : [],
-          subServices: combinedSubServices,
+          subServices: activeSubServices,
           faqs: (primary?.faqs as any) || [],
           sectors: (primary?.sectors as any) || undefined,
         };
       }
 
       if (primary) {
+        const disabledSet = await getDisabledServiceSlugs();
+        const activeSubServices = combinedSubServices.filter(
+          (sub) =>
+            sub?.status !== "DRAFT" &&
+            !disabledSet.has(String(sub?.slug || "").toLowerCase())
+        );
+
         return {
           id: primary.id,
           slug: primary.slug,
@@ -242,7 +278,7 @@ async function getService(slug: string, category?: string): Promise<ServiceItem 
           problems: primary.problems && primary.problems.length > 0 ? primary.problems : [],
           solutions: primary.solutions && primary.solutions.length > 0 ? primary.solutions : [],
           scopeOfWork: primary.scopeOfWork && primary.scopeOfWork.length > 0 ? primary.scopeOfWork : [],
-          subServices: combinedSubServices,
+          subServices: activeSubServices,
           faqs: (primary.faqs as any) || [],
           sectors: (primary.sectors as any) || undefined,
         };
@@ -261,8 +297,13 @@ async function getDetailPageData(slug: string, category?: string): Promise<
   | null
 > {
   try {
+    const disabledSet = await getDisabledServiceSlugs();
     const slugLower = slug.toLowerCase().trim();
     const cleanKey = slugLower.replace("-systems", "");
+    if (disabledSet.has(slugLower) || disabledSet.has(cleanKey)) {
+      return null;
+    }
+
     const isFlagship = Boolean(FLAGSHIP_DOMAINS_OVERVIEW[cleanKey]);
 
     if (isFlagship) {
@@ -284,6 +325,20 @@ async function getDetailPageData(slug: string, category?: string): Promise<
     });
 
     if (dbService) {
+      const subList = Array.isArray(dbService.subServices) ? (dbService.subServices as any[]) : [];
+      const isCoreServiceRecord =
+        !dbService.code?.startsWith("ESL-MEP-") &&
+        (Boolean(dbService.sectors) ||
+          subList.some((sub) => sub?.slug && sub.slug !== dbService.slug) ||
+          subList.length === 0);
+
+      if (isCoreServiceRecord) {
+        const coreService = await getService(slug, category);
+        if (coreService) {
+          return { type: "flagship", service: coreService };
+        }
+      }
+
       const parentFlagshipKey = dbService.code
         ? dbService.code.replace("ESL-MEP-", "").toLowerCase()
         : "";

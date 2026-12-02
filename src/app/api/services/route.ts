@@ -26,7 +26,35 @@ export async function GET(req: Request) {
       orderBy: [{ orderIndex: 'asc' }, { createdAt: 'desc' }],
     });
 
-    return NextResponse.json({ success: true, services });
+    let disabledSet = new Set<string>();
+    try {
+      const settings = await prisma.siteSetting.findMany({
+        where: { key: { in: ['disabled_service_slugs', 'deleted_service_slugs'] } },
+      });
+      for (const setting of settings) {
+        if (setting?.value) {
+          const parsed = JSON.parse(setting.value);
+          if (Array.isArray(parsed)) {
+            parsed.forEach((s: string) => disabledSet.add(String(s).toLowerCase()));
+          }
+        }
+      }
+    } catch {}
+
+    const activeServices = services
+      .filter((s) => !disabledSet.has((s.slug || '').toLowerCase()))
+      .map((s) => ({
+        ...s,
+        subServices: Array.isArray(s.subServices)
+          ? (s.subServices as any[]).filter(
+              (sub) =>
+                sub?.status !== 'DRAFT' &&
+                !disabledSet.has(String(sub?.slug || '').toLowerCase())
+            )
+          : s.subServices,
+      }));
+
+    return NextResponse.json({ success: true, services: activeServices });
   } catch (error: any) {
     console.error('Public services fetch error:', error);
     return NextResponse.json({ success: false, services: [], error: 'Failed to fetch services' }, { status: 500 });
