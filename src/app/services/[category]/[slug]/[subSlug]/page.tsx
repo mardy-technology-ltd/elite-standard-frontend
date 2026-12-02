@@ -146,12 +146,17 @@ async function getSubServiceData(parentSlug: string, subSlug: string, category?:
           ? standaloneSub.sectors
           : (foundSub.sectors !== undefined ? foundSub.sectors : dbParent.sectors);
 
+        const effectiveCompliance =
+          Array.isArray(foundSub.compliance) && foundSub.compliance.length > 0
+            ? foundSub.compliance
+            : dbParent.compliance;
+
         const parentItem: ServiceItem = {
           id: dbParent.id,
           slug: dbParent.slug,
           code: dbParent.code,
           category: (dbParent.category || category || "mechanical") as any,
-          compliance: dbParent.compliance,
+          compliance: effectiveCompliance,
           title: parentFlagship?.title || dbParent.title,
           subtitle: parentFlagship?.subtitle || dbParent.subtitle || "",
           shortDescription: parentFlagship?.description || dbParent.shortDescription,

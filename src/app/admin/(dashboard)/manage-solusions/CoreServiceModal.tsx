@@ -18,10 +18,16 @@ export interface NestedSubServiceDraft {
   id: string;
   slug: string;
   title: string;
+  subtitle?: string;
   shortDesc: string;
   fullDesc: string;
   features: string[];
   image: string;
+  sliderImages?: string[];
+  problems?: string[];
+  solutions?: string[];
+  faqs?: Array<{ question: string; answer: string }>;
+  compliance?: string[];
 }
 
 export interface SectorDetailDraft {

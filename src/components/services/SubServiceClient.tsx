@@ -361,7 +361,10 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
                 {sub.title}
               </h1>
               <p className="text-amber-300 font-medium text-sm sm:text-base mt-2">
-                Renewable energy generation and distribution solutions.
+                {(sub as any).subtitle ||
+                  (sub.slug === "renewable-energy"
+                    ? "Renewable energy generation and distribution solutions."
+                    : service.subtitle || `${service.title} Engineering Solutions.`)}
               </p>
               <p className="text-slate-300 text-sm sm:text-base mt-3 max-w-2xl leading-relaxed">
                 {sub.shortDesc}

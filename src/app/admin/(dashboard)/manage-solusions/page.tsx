@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { servicesData } from "@/lib/mockData";
 import CoreServiceModal, { CoreServiceModalData, NestedSubServiceDraft } from "./CoreServiceModal";
+import SubServiceModal, { SubServiceModalInitial } from "./SubServiceModal";
 import {
   FaSnowflake,
   FaBolt,
@@ -48,6 +49,11 @@ interface SubServiceCardItem {
   fullDescription?: string;
   features: string[];
   bannerImage: string;
+  sliderImages?: string[];
+  problems?: string[];
+  solutions?: string[];
+  faqs?: Array<{ question: string; answer: string }>;
+  compliance?: string[];
   status: "ACTIVE" | "DRAFT";
   orderIndex: number;
 }
@@ -168,16 +174,9 @@ function ManageSolutionsDashboard() {
 
   // Sub-Service (card-level) Modal
   const [subModalOpen, setSubModalOpen] = useState(false);
-  const [editingSubCard, setEditingSubCard] = useState<SubServiceCardItem | null>(null);
-  const [subFormTitle, setSubFormTitle] = useState("");
-  const [subFormSlug, setSubFormSlug] = useState("");
-  const [subFormCategory, setSubFormCategory] = useState<"mechanical" | "electrical" | "plumbing">("mechanical");
-  const [subFormParentSlug, setSubFormParentSlug] = useState("");
-  const [subFormShortDesc, setSubFormShortDesc] = useState("");
-  const [subFormFullDesc, setSubFormFullDesc] = useState("");
-  const [subFormFeatures, setSubFormFeatures] = useState("");
-  const [subFormImage, setSubFormImage] = useState("");
-  const [subFormStatus, setSubFormStatus] = useState<"ACTIVE" | "DRAFT">("ACTIVE");
+  const [editingSubInitial, setEditingSubInitial] = useState<SubServiceModalInitial | null>(null);
+  const [subModalDefaultCat, setSubModalDefaultCat] = useState<"mechanical" | "electrical" | "plumbing">("mechanical");
+  const [subModalDefaultParent, setSubModalDefaultParent] = useState<string>("hvac");
 
   const showToast = (type: "success" | "error", message: string) => {
     setToast({ type, message });
@@ -316,6 +315,14 @@ function ManageSolutionsDashboard() {
             (st) => st.slug?.toLowerCase() === (sub.slug || "").toLowerCase() || st.id === sub.id
           );
 
+          const standaloneSlider =
+            standalone &&
+            Array.isArray(standalone.subServices) &&
+            standalone.subServices.length > 0 &&
+            Array.isArray((standalone.subServices[0] as any)?.sliderImages)
+              ? (standalone.subServices[0] as any).sliderImages
+              : undefined;
+
           cards.push({
             id: sub.id || `${core.slug}-sub-${sIdx}`,
             slug: sub.slug,
@@ -326,7 +333,7 @@ function ManageSolutionsDashboard() {
             parentCoreSlug: core.slug,
             parentCoreTitle: core.title,
             title: standalone?.title || sub.title,
-            subtitle: standalone?.subtitle || "",
+            subtitle: standalone?.subtitle || sub.subtitle || "",
             shortDescription: standalone?.shortDescription || sub.shortDesc || "",
             fullDescription: standalone?.fullDescription || sub.fullDesc || "",
             features:
@@ -336,6 +343,35 @@ function ManageSolutionsDashboard() {
                 ? sub.features
                 : [],
             bannerImage: standalone?.bannerImage || sub.image || core.bannerImage,
+            sliderImages:
+              standaloneSlider ||
+              (Array.isArray(sub.sliderImages) && sub.sliderImages.length > 0
+                ? sub.sliderImages
+                : undefined),
+            problems:
+              Array.isArray(standalone?.problems) && standalone.problems.length > 0
+                ? standalone.problems
+                : Array.isArray(sub.problems) && sub.problems.length > 0
+                ? sub.problems
+                : core.problems,
+            solutions:
+              Array.isArray(standalone?.solutions) && standalone.solutions.length > 0
+                ? standalone.solutions
+                : Array.isArray(sub.solutions) && sub.solutions.length > 0
+                ? sub.solutions
+                : core.solutions,
+            faqs:
+              Array.isArray(standalone?.faqs) && standalone.faqs.length > 0
+                ? standalone.faqs
+                : Array.isArray(sub.faqs) && sub.faqs.length > 0
+                ? sub.faqs
+                : core.faqs,
+            compliance:
+              Array.isArray(standalone?.compliance) && standalone.compliance.length > 0
+                ? standalone.compliance
+                : Array.isArray(sub.compliance) && sub.compliance.length > 0
+                ? sub.compliance
+                : core.compliance,
             status:
               disabledSet.has((sub.slug || "").toLowerCase()) || (sub as any).status === "DRAFT"
                 ? "DRAFT"
@@ -367,6 +403,16 @@ function ManageSolutionsDashboard() {
               fullDescription: st.fullDescription || "",
               features: Array.isArray(st.scopeOfWork) ? st.scopeOfWork : [],
               bannerImage: st.bannerImage || core.bannerImage,
+              sliderImages:
+                Array.isArray(st.subServices) &&
+                st.subServices.length > 0 &&
+                Array.isArray((st.subServices[0] as any)?.sliderImages)
+                  ? (st.subServices[0] as any).sliderImages
+                  : undefined,
+              problems: Array.isArray(st.problems) ? st.problems : core.problems,
+              solutions: Array.isArray(st.solutions) ? st.solutions : core.solutions,
+              faqs: Array.isArray(st.faqs) ? st.faqs : core.faqs,
+              compliance: Array.isArray(st.compliance) && st.compliance.length > 0 ? st.compliance : core.compliance,
               status: disabledSet.has((st.slug || "").toLowerCase()) ? "DRAFT" : "ACTIVE",
               orderIndex: cards.length,
             });
@@ -560,112 +606,103 @@ function ManageSolutionsDashboard() {
       coreServices.find((c) => activePillar === "all" || c.category === activePillar) ||
       coreServices[0];
 
-    setEditingSubCard(null);
-    setSubFormTitle("");
-    setSubFormSlug("");
-    setSubFormCategory(defaultCore?.category || "mechanical");
-    setSubFormParentSlug(defaultCore?.slug || "hvac");
-    setSubFormShortDesc("");
-    setSubFormFullDesc("");
-    setSubFormFeatures("Turnkey Supply & Install\nBNBC & IEC Compliance\nPreventive Maintenance\n24/7 Corporate Support");
-    setSubFormImage(
-      defaultCore?.bannerImage ||
-        "https://images.unsplash.com/photo-1581092160607-ee22621dd758?q=80&w=1200&auto=format&fit=crop"
-    );
-    setSubFormStatus("ACTIVE");
+    setEditingSubInitial(null);
+    setSubModalDefaultCat(defaultCore?.category || "mechanical");
+    setSubModalDefaultParent(defaultCore?.slug || "hvac");
     setSubModalOpen(true);
   };
 
   const openEditSubModal = (card: SubServiceCardItem) => {
-    setEditingSubCard(card);
-    setSubFormTitle(card.title);
-    setSubFormSlug(card.slug);
-    setSubFormCategory(card.category);
-    setSubFormParentSlug(card.parentCoreSlug);
-    setSubFormShortDesc(card.shortDescription || "");
-    setSubFormFullDesc(card.fullDescription || "");
-    setSubFormFeatures(card.features.join("\n"));
-    setSubFormImage(card.bannerImage);
-    setSubFormStatus(card.status);
+    setEditingSubInitial({
+      id: card.id,
+      slug: card.slug,
+      standaloneDbId: card.standaloneDbId,
+      category: card.category,
+      parentCoreSlug: card.parentCoreSlug,
+      title: card.title,
+      subtitle: card.subtitle,
+      shortDescription: card.shortDescription,
+      fullDescription: card.fullDescription,
+      features: card.features,
+      bannerImage: card.bannerImage,
+      sliderImages: card.sliderImages,
+      problems: card.problems,
+      solutions: card.solutions,
+      faqs: card.faqs,
+      compliance: card.compliance,
+    });
+    setSubModalDefaultCat(card.category);
+    setSubModalDefaultParent(card.parentCoreSlug);
     setSubModalOpen(true);
   };
 
-  const handleSaveSubModal = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const targetCore = coreServices.find((c) => c.slug === subFormParentSlug);
+  const handleSaveSubFromModal = async ({
+    parentCoreSlug,
+    subService,
+    standaloneDbId,
+    isEdit,
+    originalId,
+    originalSlug,
+  }: {
+    parentCoreSlug: string;
+    subService: NestedSubServiceDraft;
+    standaloneDbId?: string;
+    isEdit: boolean;
+    originalId?: string;
+    originalSlug?: string;
+  }) => {
+    const targetCore = coreServices.find((c) => c.slug === parentCoreSlug);
     if (!targetCore) {
-      showToast("error", "Please select a valid Parent Core Service.");
-      return;
+      throw new Error("Please select a valid Parent Core Service.");
     }
 
-    const cleanSlug = (
-      subFormSlug.trim() ||
-      subFormTitle
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-    ).toLowerCase();
-
-    const parsedFeatures = subFormFeatures
-      .split("\n")
-      .map((f) => f.trim())
-      .filter(Boolean);
-
-    const newSubObj: NestedSubServiceDraft = {
-      id: editingSubCard?.id || `ss-${targetCore.slug}-${Date.now()}`,
-      slug: cleanSlug,
-      title: subFormTitle.trim(),
-      shortDesc: subFormShortDesc.trim(),
-      fullDesc: subFormFullDesc.trim() || subFormShortDesc.trim(),
-      features: parsedFeatures,
-      image: subFormImage || targetCore.bannerImage,
-    };
-
     let nextSubs: NestedSubServiceDraft[];
-    if (editingSubCard) {
+    if (isEdit) {
       const existsInParent = targetCore.rawSubServices.some(
-        (s) => s.id === editingSubCard.id || s.slug === editingSubCard.slug
+        (s) => s.id === originalId || s.slug === originalSlug
       );
       nextSubs = existsInParent
         ? targetCore.rawSubServices.map((s) =>
-            s.id === editingSubCard.id || s.slug === editingSubCard.slug ? { ...s, ...newSubObj } : s
+            s.id === originalId || s.slug === originalSlug ? { ...s, ...subService } : s
           )
-        : [...targetCore.rawSubServices, newSubObj];
+        : [...targetCore.rawSubServices, subService];
     } else {
-      nextSubs = [...targetCore.rawSubServices, newSubObj];
+      nextSubs = [...targetCore.rawSubServices, subService];
     }
 
     setSavingAction(true);
     try {
       await persistCoreSubServices(targetCore, nextSubs);
 
-      // Sync standalone record if it exists in DB
-      if (editingSubCard?.standaloneDbId) {
-        await fetch(`/api/admin/manage-services/sub-service/${editingSubCard.standaloneDbId}`, {
+      if (standaloneDbId) {
+        await fetch(`/api/admin/manage-services/sub-service/${standaloneDbId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title: newSubObj.title,
-            shortDescription: newSubObj.shortDesc,
-            fullDescription: newSubObj.fullDesc,
-            bannerImage: newSubObj.image,
-            features: newSubObj.features,
+            title: subService.title,
+            subtitle: subService.subtitle,
+            shortDescription: subService.shortDesc,
+            fullDescription: subService.fullDesc,
+            bannerImage: subService.image,
+            sliderImages: subService.sliderImages,
+            features: subService.features,
+            problems: subService.problems,
+            solutions: subService.solutions,
+            faqs: subService.faqs,
             parentFlagshipSlug: targetCore.slug,
           }),
         });
       }
 
       setSubModalOpen(false);
+      setEditingSubInitial(null);
       showToast(
         "success",
-        editingSubCard
-          ? `Updated "${newSubObj.title}" in Supabase!`
-          : `Added "${newSubObj.title}" under ${targetCore.code} in Supabase!`
+        isEdit
+          ? `Updated "${subService.title}" in Supabase!`
+          : `Added "${subService.title}" under ${targetCore.code} in Supabase!`
       );
       await loadServicesFromDb();
-    } catch (err: any) {
-      showToast("error", err.message);
     } finally {
       setSavingAction(false);
     }
@@ -1411,170 +1448,31 @@ function ManageSolutionsDashboard() {
       )}
 
       {/* ============================================================== */}
-      {/* 6. QUICK SUB-SERVICE MODAL */}
+      {/* 6. FULL 4-TAB SUB-SERVICE MODAL */}
       {/* ============================================================== */}
       {subModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0B1221] border border-white/[0.1] rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 space-y-5">
-            <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
-              <div>
-                <h3 className="text-lg font-bold text-white">
-                  {editingSubCard ? `Edit Sub-Service: ${editingSubCard.title}` : "Add New Sub-Service"}
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Configure Sub-Service details and "Solutions we cover" deliverables.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSubModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-[#111B2E] text-slate-400 hover:text-white flex items-center justify-center"
-              >
-                <FaTimes />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveSubModal} className="space-y-4 text-xs sm:text-sm">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-bold text-slate-300">Sub-Service Title *</label>
-                  <input
-                    type="text"
-                    required
-                    value={subFormTitle}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setSubFormTitle(val);
-                      if (!editingSubCard) {
-                        setSubFormSlug(
-                          val
-                            .toLowerCase()
-                            .trim()
-                            .replace(/[^a-z0-9]+/g, "-")
-                            .replace(/^-+|-+$/g, "")
-                        );
-                      }
-                    }}
-                    placeholder="e.g. Renewable Energy Power Systems"
-                    className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-bold text-slate-300">URL Slug *</label>
-                  <input
-                    type="text"
-                    required
-                    value={subFormSlug}
-                    onChange={(e) => setSubFormSlug(e.target.value.toLowerCase())}
-                    placeholder="e.g. renewable-energy"
-                    className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-bold text-slate-300">Discipline Pillar *</label>
-                  <select
-                    value={subFormCategory}
-                    onChange={(e) => {
-                      const cat = e.target.value as "mechanical" | "electrical" | "plumbing";
-                      setSubFormCategory(cat);
-                      const firstCore = coreServices.find((c) => c.category === cat);
-                      if (firstCore) setSubFormParentSlug(firstCore.slug);
-                    }}
-                    className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
-                  >
-                    <option value="mechanical">Mechanical Engineering</option>
-                    <option value="electrical">Electrical Engineering</option>
-                    <option value="plumbing">Plumbing Engineering</option>
-                  </select>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-bold text-slate-300">Parent Core Service *</label>
-                  <select
-                    value={subFormParentSlug}
-                    onChange={(e) => setSubFormParentSlug(e.target.value)}
-                    className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
-                  >
-                    {coreServices
-                      .filter((c) => c.category === subFormCategory)
-                      .map((c) => (
-                        <option key={c.slug} value={c.slug}>
-                          {c.title} ({c.code})
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="font-bold text-slate-300">Short Description</label>
-                <textarea
-                  rows={2}
-                  value={subFormShortDesc}
-                  onChange={(e) => setSubFormShortDesc(e.target.value)}
-                  placeholder="Concise 2-line summary..."
-                  className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none resize-none"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="font-bold text-slate-300">Full Engineering Overview</label>
-                <textarea
-                  rows={2}
-                  value={subFormFullDesc}
-                  onChange={(e) => setSubFormFullDesc(e.target.value)}
-                  placeholder="Detailed technical description for Engineering Overview card..."
-                  className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none resize-none"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="font-bold text-amber-300">
-                  Solutions We Cover / Key Features (1 per line)
-                </label>
-                <textarea
-                  rows={4}
-                  value={subFormFeatures}
-                  onChange={(e) => setSubFormFeatures(e.target.value)}
-                  placeholder="Solar Power Station&#10;On-Grid Solar System&#10;Off-Grid Solar System&#10;Hybrid Solar Power System"
-                  className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs focus:outline-none resize-none"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="font-bold text-slate-300">Thumbnail Image URL</label>
-                <input
-                  type="url"
-                  value={subFormImage}
-                  onChange={(e) => setSubFormImage(e.target.value)}
-                  placeholder="https://images.unsplash.com/..."
-                  className="w-full bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/[0.08]">
-                <button
-                  type="button"
-                  onClick={() => setSubModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-[#111B2E] text-slate-300 hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingAction}
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold shadow-md shadow-blue-600/30"
-                >
-                  {savingAction ? "Saving..." : editingSubCard ? "Update Sub-Service" : "Save Sub-Service"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <SubServiceModal
+          initialData={editingSubInitial}
+          coreOptions={coreServices.map((c) => ({
+            id: c.id,
+            slug: c.slug,
+            code: c.code,
+            title: c.title,
+            category: c.category,
+            bannerImage: c.bannerImage,
+            compliance: c.compliance,
+            problems: c.problems,
+            solutions: c.solutions,
+            faqs: c.faqs,
+          }))}
+          defaultCategory={subModalDefaultCat}
+          defaultParentSlug={subModalDefaultParent}
+          onClose={() => {
+            setSubModalOpen(false);
+            setEditingSubInitial(null);
+          }}
+          onSave={handleSaveSubFromModal}
+        />
       )}
 
       {/* ============================================================== */}
