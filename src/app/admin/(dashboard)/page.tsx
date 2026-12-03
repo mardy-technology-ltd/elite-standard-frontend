@@ -67,8 +67,72 @@ export default function AdminOverviewPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+      <div className="space-y-8 max-w-7xl mx-auto animate-pulse">
+        {/* Welcome Banner Skeleton */}
+        <div className="bg-slate-900/90 p-6 sm:p-8 rounded-2xl border border-slate-800 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-3 flex-1">
+            <div className="h-6 w-56 rounded-full bg-emerald-500/15 border border-emerald-500/20" />
+            <div className="h-8 w-80 max-w-full rounded-lg bg-slate-800" />
+            <div className="h-4 w-[480px] max-w-full rounded bg-slate-800/80" />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="h-10 w-36 rounded-xl bg-blue-600/25" />
+            <div className="h-10 w-32 rounded-xl bg-slate-800" />
+          </div>
+        </div>
+
+        {/* 8 KPI Metric Cards Skeleton */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="bg-slate-900/90 rounded-2xl border border-slate-800 p-5 flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="h-3.5 w-28 rounded bg-slate-800" />
+                  <div className="w-10 h-10 rounded-xl bg-slate-800" />
+                </div>
+                <div className="h-8 w-16 rounded-lg bg-slate-700/80" />
+                <div className="h-3 w-40 rounded bg-slate-800/80 mt-2.5" />
+              </div>
+              <div className="mt-5 pt-4 border-t border-slate-800/80">
+                <div className="h-3.5 w-28 rounded bg-blue-500/20" />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Recent Inquiries Table Skeleton */}
+        <div className="bg-slate-900/90 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
+          <div className="p-5 sm:p-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-2">
+              <div className="h-5 w-64 rounded bg-slate-800" />
+              <div className="h-3 w-80 max-w-full rounded bg-slate-800/70" />
+            </div>
+            <div className="h-4 w-28 rounded bg-blue-500/20" />
+          </div>
+          <div className="divide-y divide-slate-800/70">
+            {Array.from({ length: 4 }).map((_, rIdx) => (
+              <div key={rIdx} className="px-5 py-4 grid grid-cols-2 sm:grid-cols-5 gap-4 items-center">
+                <div className="space-y-1.5">
+                  <div className="h-4 w-28 rounded bg-slate-800" />
+                  <div className="h-3 w-20 rounded bg-slate-800/70" />
+                </div>
+                <div className="space-y-1.5">
+                  <div className="h-3.5 w-36 rounded bg-slate-800" />
+                  <div className="h-4 w-16 rounded bg-slate-800/70" />
+                </div>
+                <div className="space-y-1.5 hidden sm:block">
+                  <div className="h-3 w-24 rounded bg-slate-800" />
+                  <div className="h-3 w-32 rounded bg-slate-800/70" />
+                </div>
+                <div className="h-7 w-24 rounded-lg bg-slate-800 hidden sm:block" />
+                <div className="h-4 w-20 rounded bg-slate-800 ml-auto hidden sm:block" />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }

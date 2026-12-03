@@ -156,12 +156,7 @@ function AdminDashboardLayoutContent({
   ];
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white font-sans">
-        <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-slate-400 text-sm">Authenticating Admin Session...</p>
-      </div>
-    );
+    return <AdminShellSkeleton />;
   }
 
   return (
@@ -402,19 +397,65 @@ function AdminDashboardLayoutContent({
   );
 }
 
+function AdminShellSkeleton() {
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex font-sans antialiased animate-pulse">
+      {/* Sidebar Skeleton */}
+      <aside className="hidden lg:flex fixed top-0 bottom-0 left-0 w-72 bg-slate-900 border-r border-slate-800 flex-col">
+        <div className="p-4 border-b border-slate-800 flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-slate-800" />
+          <div className="space-y-1.5">
+            <div className="h-3.5 w-28 rounded bg-slate-800" />
+            <div className="h-2.5 w-20 rounded bg-slate-800/70" />
+          </div>
+        </div>
+        <div className="px-5 py-3 border-b border-slate-800/80 flex items-center justify-between">
+          <div className="h-3 w-32 rounded bg-slate-800" />
+          <div className="h-4 w-10 rounded bg-blue-500/20" />
+        </div>
+        <div className="flex-1 px-4 py-5 space-y-2.5">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <div key={idx} className="h-10 w-full rounded-xl bg-slate-800/60" />
+          ))}
+        </div>
+      </aside>
+
+      {/* Main Content Skeleton */}
+      <div className="flex-1 flex flex-col min-w-0 lg:pl-72">
+        <header className="h-16 border-b border-slate-800 bg-slate-900/60 flex items-center justify-between px-4 sm:px-8">
+          <div className="space-y-1.5">
+            <div className="h-2.5 w-36 rounded bg-slate-800" />
+            <div className="h-4 w-40 rounded bg-slate-800" />
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-slate-800" />
+            <div className="h-8 w-36 rounded-lg bg-slate-800 hidden sm:block" />
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6">
+          <div className="space-y-8 max-w-7xl mx-auto">
+            <div className="h-36 rounded-2xl bg-slate-900/90 border border-slate-800" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div key={idx} className="h-44 rounded-2xl bg-slate-900/90 border border-slate-800" />
+              ))}
+            </div>
+            <div className="h-64 rounded-2xl bg-slate-900/90 border border-slate-800" />
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminDashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 text-sm">
-          Loading Admin Panel...
-        </div>
-      }
-    >
+    <Suspense fallback={<AdminShellSkeleton />}>
       <AdminDashboardLayoutContent>{children}</AdminDashboardLayoutContent>
     </Suspense>
   );
