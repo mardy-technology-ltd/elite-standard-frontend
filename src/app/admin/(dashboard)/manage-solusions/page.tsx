@@ -36,6 +36,7 @@ import {
   FaExternalLinkAlt,
   FaExclamationTriangle,
   FaDatabase,
+  FaFilter,
 } from "react-icons/fa";
 
 interface SubServiceCardItem {
@@ -148,6 +149,74 @@ function ActiveToggleSwitch({
       </span>
       <span>{isActive ? "Active" : "Inactive"}</span>
     </button>
+  );
+}
+
+function TreeTableSkeleton() {
+  return (
+    <div className="bg-[#0B1221] border border-white/[0.08] rounded-2xl overflow-hidden shadow-xl animate-pulse">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          <thead className="bg-[#0d1629] text-slate-400 uppercase tracking-wider text-[10px] font-bold border-b border-white/[0.08]">
+            <tr>
+              <th className="px-5 py-3.5">Name</th>
+              <th className="px-4 py-3.5">Type</th>
+              <th className="px-4 py-3.5">Parent</th>
+              <th className="px-4 py-3.5">Contains</th>
+              <th className="px-4 py-3.5">Status</th>
+              <th className="px-5 py-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/[0.06]">
+            {[0, 1, 2].map((gIdx) => (
+              <React.Fragment key={gIdx}>
+                <tr className="bg-[#0d1629]/60">
+                  <td className="px-5 py-3.5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-[#111B2E]" />
+                      <div className="space-y-1.5">
+                        <div className="h-4 w-48 rounded bg-slate-700/80" />
+                        <div className="h-3 w-36 rounded bg-slate-800" />
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3.5"><div className="h-5 w-20 rounded bg-blue-500/15" /></td>
+                  <td className="px-4 py-3.5"><div className="h-4 w-20 rounded bg-slate-800" /></td>
+                  <td className="px-4 py-3.5"><div className="h-5 w-24 rounded bg-slate-800" /></td>
+                  <td className="px-4 py-3.5"><div className="h-6 w-20 rounded-full bg-emerald-500/15" /></td>
+                  <td className="px-5 py-3.5 text-right">
+                    <div className="inline-flex gap-1.5">
+                      <div className="h-7 w-16 rounded-lg bg-[#111B2E]" />
+                      <div className="h-7 w-16 rounded-lg bg-[#111B2E]" />
+                    </div>
+                  </td>
+                </tr>
+                {[0, 1].map((sIdx) => (
+                  <tr key={sIdx}>
+                    <td className="px-5 py-3 pl-12">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-lg bg-[#111B2E]" />
+                        <div className="h-3.5 w-44 rounded bg-slate-800" />
+                      </div>
+                    </td>
+                    <td className="px-4 py-3"><div className="h-4 w-20 rounded bg-slate-800/80" /></td>
+                    <td className="px-4 py-3"><div className="h-4 w-12 rounded bg-slate-800/80" /></td>
+                    <td className="px-4 py-3"><div className="h-4 w-16 rounded bg-slate-800/80" /></td>
+                    <td className="px-4 py-3"><div className="h-6 w-20 rounded-full bg-slate-800/80" /></td>
+                    <td className="px-5 py-3 text-right">
+                      <div className="inline-flex gap-1.5">
+                        <div className="w-7 h-7 rounded-lg bg-[#111B2E]" />
+                        <div className="w-7 h-7 rounded-lg bg-[#111B2E]" />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </React.Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -285,8 +354,10 @@ function ManageSolutionsDashboard() {
   const [dbError, setDbError] = useState<string | null>(null);
 
   const [activePillar, setActivePillar] = useState<"all" | "mechanical" | "electrical" | "plumbing">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [viewMode, setViewMode] = useState<"table" | "grid">("table");
+  const [productsList, setProductsList] = useState<any[]>([]);
   const [collapsedCores, setCollapsedCores] = useState<Record<string, boolean>>({});
   const [hasUnsavedOrder, setHasUnsavedOrder] = useState(false);
   const [savingAction, setSavingAction] = useState(false);
@@ -299,8 +370,8 @@ function ManageSolutionsDashboard() {
 
   // Delete Confirmation Warning Modal
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<
-    | { type: "core"; core: CoreServiceGroup; childCount: number; childTitles: string[] }
-    | { type: "sub"; card: SubServiceCardItem }
+    | { type: "core"; core: CoreServiceGroup; childCount: number; childTitles: string[]; linkedProductsCount: number }
+    | { type: "sub"; card: SubServiceCardItem; linkedProductsCount: number }
     | null
   >(null);
 
@@ -320,8 +391,17 @@ function ManageSolutionsDashboard() {
     setDbError(null);
 
     try {
-      const res = await fetch("/api/admin/services", { cache: "no-store" });
+      const [res, prodRes] = await Promise.all([
+        fetch("/api/admin/services", { cache: "no-store" }),
+        fetch("/api/admin/products", { cache: "no-store" }).catch(() => null),
+      ]);
       const data = await res.json();
+      if (prodRes && prodRes.ok) {
+        const prodData = await prodRes.json().catch(() => ({}));
+        if (Array.isArray(prodData.products)) {
+          setProductsList(prodData.products);
+        }
+      }
       const dbRecords: any[] = res.ok && Array.isArray(data.services) ? data.services : [];
       const fetchedDisabled: string[] = res.ok && Array.isArray(data.disabledSlugs) ? data.disabledSlugs : [];
       const fetchedDeleted: string[] = res.ok && Array.isArray(data.deletedSlugs) ? data.deletedSlugs : [];
@@ -649,10 +729,54 @@ function ManageSolutionsDashboard() {
     };
   }, [subServiceCards]);
 
+  const getCoreLinkedProductsCount = useCallback(
+    (core: { category: string; slug: string; code: string; title: string }) => {
+      const slugKey = core.slug.toLowerCase();
+      const codeKey = core.code.toLowerCase();
+      const titleKey = core.title.toLowerCase();
+      return productsList.filter((p) => {
+        const href = String(p.href || "").toLowerCase();
+        if (href.includes(`/${slugKey}`)) return true;
+        const specs = Array.isArray(p.specs) ? p.specs : [];
+        const subSpec = specs.find(
+          (s: any) =>
+            s?.label === "Sub-Category" || s?.label === "Sub Category" || s?.label === "Equipment Type"
+        );
+        const subVal = String(subSpec?.value || "").toLowerCase();
+        return (
+          String(p.category || "").toLowerCase() === core.category &&
+          (subVal.includes(codeKey) || subVal.includes(titleKey))
+        );
+      }).length;
+    },
+    [productsList]
+  );
+
+  const getSubLinkedProductsCount = useCallback(
+    (sol: { slug: string; title: string }) => {
+      const slugKey = sol.slug.toLowerCase();
+      const titleKey = sol.title.toLowerCase();
+      return productsList.filter((p) => {
+        const href = String(p.href || "").toLowerCase();
+        if (slugKey && href.includes(slugKey)) return true;
+        const specs = Array.isArray(p.specs) ? p.specs : [];
+        const subSpec = specs.find(
+          (s: any) =>
+            s?.label === "Sub-Category" || s?.label === "Sub Category" || s?.label === "Equipment Type"
+        );
+        const subVal = String(subSpec?.value || "").toLowerCase();
+        return Boolean(titleKey && subVal.includes(titleKey));
+      }).length;
+    },
+    [productsList]
+  );
+
   // Filter cards
   const filteredCards = useMemo(() => {
     return subServiceCards.filter((sol) => {
       if (activePillar !== "all" && sol.category !== activePillar) return false;
+      if (statusFilter === "active" && sol.status !== "ACTIVE") return false;
+      if (statusFilter === "inactive" && sol.status !== "DRAFT") return false;
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase();
       return (
@@ -662,19 +786,39 @@ function ManageSolutionsDashboard() {
         sol.features.some((f) => f.toLowerCase().includes(q))
       );
     });
-  }, [subServiceCards, activePillar, searchQuery]);
+  }, [subServiceCards, activePillar, statusFilter, searchQuery]);
 
   // Visible Core Services grouped with their cards
   const visibleCoreGroups = useMemo(() => {
     return coreServices
       .filter((core) => activePillar === "all" || core.category === activePillar)
-      .map((core) => ({
-        ...core,
-        items: filteredCards
+      .map((core) => {
+        const isCoreActive = !disabledSlugs.includes(core.slug.toLowerCase());
+        const items = filteredCards
           .filter((c) => c.parentCoreSlug === core.slug)
-          .sort((a, b) => a.orderIndex - b.orderIndex),
-      }));
-  }, [coreServices, filteredCards, activePillar]);
+          .sort((a, b) => a.orderIndex - b.orderIndex);
+        const totalSubCount = subServiceCards.filter((c) => c.parentCoreSlug === core.slug).length;
+        return {
+          ...core,
+          isCoreActive,
+          totalSubCount,
+          items,
+        };
+      })
+      .filter((core) => {
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          const coreMatches =
+            core.title.toLowerCase().includes(q) ||
+            core.code.toLowerCase().includes(q) ||
+            (core.subtitle || "").toLowerCase().includes(q);
+          if (!coreMatches && core.items.length === 0) return false;
+        }
+        if (statusFilter === "active" && !core.isCoreActive && core.items.length === 0) return false;
+        if (statusFilter === "inactive" && core.isCoreActive && core.items.length === 0) return false;
+        return true;
+      });
+  }, [coreServices, subServiceCards, filteredCards, disabledSlugs, activePillar, statusFilter, searchQuery]);
 
   // Open Core Service Modal (Add New or Edit Existing PDCP-level Core Service)
   const openCreateCoreModal = () => {
@@ -714,6 +858,7 @@ function ManageSolutionsDashboard() {
       core,
       childCount: children.length,
       childTitles: children.map((c) => c.title),
+      linkedProductsCount: getCoreLinkedProductsCount(core),
     });
   };
 
@@ -904,7 +1049,11 @@ function ManageSolutionsDashboard() {
   };
 
   const handleDeleteSubCard = (card: SubServiceCardItem) => {
-    setDeleteConfirmTarget({ type: "sub", card });
+    setDeleteConfirmTarget({
+      type: "sub",
+      card,
+      linkedProductsCount: getSubLinkedProductsCount(card),
+    });
   };
 
   const moveSubCard = (cardId: string, direction: "up" | "down") => {
@@ -1260,7 +1409,7 @@ function ManageSolutionsDashboard() {
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {hasUnsavedOrder && (
             <button
               type="button"
@@ -1273,7 +1422,32 @@ function ManageSolutionsDashboard() {
             </button>
           )}
 
+          {/* Status Filter Dropdown */}
+          <div className="flex items-center gap-1.5 bg-[#111B2E] px-2.5 py-1 rounded-xl border border-white/[0.08]">
+            <FaFilter className="text-[10px] text-slate-400" />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "inactive")}
+              aria-label="Filter by status"
+              className="bg-transparent text-xs font-bold text-slate-200 focus:outline-none py-1 pr-1 cursor-pointer"
+            >
+              <option value="all" className="bg-[#0B1221] text-white">All Status</option>
+              <option value="active" className="bg-[#0B1221] text-emerald-400">Active (Published)</option>
+              <option value="inactive" className="bg-[#0B1221] text-amber-400">Inactive (Draft)</option>
+            </select>
+          </div>
+
           <div className="flex items-center bg-[#111B2E] p-1 rounded-xl border border-white/[0.08]">
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                viewMode === "table" ? "bg-blue-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <FaList className="text-[11px]" />
+              <span>Tree Table</span>
+            </button>
             <button
               type="button"
               onClick={() => setViewMode("grid")}
@@ -1284,33 +1458,329 @@ function ManageSolutionsDashboard() {
               <FaThLarge className="text-[11px]" />
               <span>Grid</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
-                viewMode === "list" ? "bg-blue-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              <FaList className="text-[11px]" />
-              <span>List</span>
-            </button>
           </div>
         </div>
       </div>
 
       {/* ============================================================== */}
-      {/* 4. CORE SERVICES (PDCP-LEVEL ACCORDIONS) & SUB-SERVICE CARDS */}
+      {/* 4. HIERARCHICAL TREE TABLE OR CORE ACCORDION GRID */}
       {/* ============================================================== */}
       {loading ? (
-        <AccordionSkeletonList />
+        viewMode === "table" ? (
+          <TreeTableSkeleton />
+        ) : (
+          <AccordionSkeletonList />
+        )
+      ) : visibleCoreGroups.length === 0 ? (
+        <div className="bg-[#0B1221] border border-white/[0.08] rounded-2xl p-14 text-center space-y-3">
+          <p className="text-sm font-bold text-white">No services match your current filters</p>
+          <p className="text-xs text-slate-400">
+            Try clearing your search query or changing the Status / Pillar filter.
+          </p>
+        </div>
+      ) : viewMode === "table" ? (
+        <div className="bg-[#0B1221] border border-white/[0.08] rounded-2xl overflow-hidden shadow-xl">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#0d1629] text-slate-400 uppercase tracking-wider text-[10px] font-extrabold border-b border-white/[0.08]">
+                <tr>
+                  <th className="px-5 py-3.5 min-w-[280px]">Name</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Type</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Parent</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Contains</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Status</th>
+                  <th className="px-5 py-3.5 text-right whitespace-nowrap">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06]">
+                {visibleCoreGroups.map((core) => {
+                  const isCollapsed = Boolean(collapsedCores[core.slug]);
+                  const coreLinkedProducts = getCoreLinkedProductsCount(core);
+
+                  return (
+                    <React.Fragment key={core.slug}>
+                      {/* CORE SERVICE PARENT ROW */}
+                      <tr
+                        className={`bg-[#0d1629]/75 hover:bg-[#111B2E]/90 transition-colors ${
+                          core.isCoreActive ? "" : "opacity-75"
+                        }`}
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCollapsedCores((prev) => ({ ...prev, [core.slug]: !prev[core.slug] }))
+                              }
+                              title={isCollapsed ? "Expand Sub-Services" : "Collapse Sub-Services"}
+                              className="w-6 h-6 rounded-md bg-[#111B2E] hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center border border-white/[0.08] shrink-0"
+                            >
+                              <FaChevronDown
+                                className={`text-[9px] transition-transform duration-200 ${
+                                  isCollapsed ? "-rotate-90" : ""
+                                }`}
+                              />
+                            </button>
+                            <div className="w-9 h-9 rounded-xl bg-[#111B2E] border border-white/[0.08] flex items-center justify-center text-sm shrink-0">
+                              {renderIconByName(core.iconName, core.category)}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-bold text-white text-sm">{core.code}</span>
+                                <span className="text-slate-400 font-medium truncate max-w-[260px]">
+                                  — {core.title}
+                                </span>
+                                {core.isDbBacked && (
+                                  <span className="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                                    DB
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
+                                {core.subtitle || core.shortDescription}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span className="px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-blue-500/15 text-blue-300 border border-blue-500/25">
+                            Core Service
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap capitalize text-slate-300 font-semibold">
+                          {core.category}
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {core.totalSubCount > 0 ? (
+                              <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#111B2E] text-slate-200 border border-white/[0.08]">
+                                {core.totalSubCount} sub-service{core.totalSubCount > 1 ? "s" : ""}
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/10 text-amber-300/90 border border-amber-500/20">
+                                No sub-services yet
+                              </span>
+                            )}
+                            {coreLinkedProducts > 0 && (
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                                {coreLinkedProducts} product{coreLinkedProducts > 1 ? "s" : ""}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <ActiveToggleSwitch
+                            isActive={core.isCoreActive}
+                            disabled={Boolean(togglingKeys[`core:${core.id}`])}
+                            onClick={() =>
+                              handleToggleActive(core.slug, core.isCoreActive, core.title, `core:${core.id}`)
+                            }
+                          />
+                        </td>
+
+                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <Link
+                              href={`/services/${core.category}/${core.slug}`}
+                              target="_blank"
+                              className="px-2.5 py-1.5 rounded-lg bg-[#111B2E] hover:bg-slate-800 text-slate-300 hover:text-white text-[11px] font-semibold border border-white/[0.08] inline-flex items-center gap-1"
+                              title="Preview live Core Service page"
+                            >
+                              <FaExternalLinkAlt className="text-[9px] text-blue-400" />
+                              <span>Preview</span>
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => openEditCoreModal(core)}
+                              className="px-2.5 py-1.5 rounded-lg bg-[#111B2E] hover:bg-amber-500/20 text-amber-300 text-[11px] font-semibold border border-amber-500/30 inline-flex items-center gap-1"
+                            >
+                              <FaEdit className="text-[10px]" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openAddSubModal(core.slug)}
+                              className="px-2.5 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white text-[11px] font-semibold border border-blue-500/30 inline-flex items-center gap-1 transition-colors"
+                              title="Add Sub-Service under this Core Service"
+                            >
+                              <FaPlus className="text-[9px]" />
+                              <span>Sub</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCoreService(core)}
+                              disabled={savingAction}
+                              className="px-2.5 py-1.5 rounded-lg bg-[#111B2E] hover:bg-rose-600 text-rose-400 hover:text-white text-[11px] font-semibold border border-rose-500/30 inline-flex items-center gap-1 transition-colors"
+                            >
+                              <FaTrashAlt className="text-[10px]" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+
+                      {/* INDENTED SUB-SERVICE CHILD ROWS */}
+                      {!isCollapsed &&
+                        core.items.map((sol, index) => {
+                          const subLinkedProducts = getSubLinkedProductsCount(sol);
+                          return (
+                            <tr
+                              key={sol.id}
+                              className={`hover:bg-[#111B2E]/60 transition-colors ${
+                                sol.status === "DRAFT" ? "opacity-75" : ""
+                              }`}
+                            >
+                              <td className="px-5 py-3 pl-12">
+                                <div className="flex items-center gap-3">
+                                  <span className="text-slate-500 font-mono text-sm select-none shrink-0">
+                                    ↳
+                                  </span>
+                                  <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-[#111B2E] border border-white/[0.08] shrink-0">
+                                    {sol.bannerImage ? (
+                                      <Image
+                                        src={sol.bannerImage}
+                                        alt={sol.title}
+                                        fill
+                                        className="object-cover"
+                                        sizes="36px"
+                                      />
+                                    ) : (
+                                      <div className="w-full h-full flex items-center justify-center text-slate-600 text-xs">
+                                        {core.code.slice(0, 2)}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-bold text-slate-100 text-xs sm:text-[13px] truncate max-w-[250px]">
+                                        {sol.title}
+                                      </span>
+                                      <span className="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#111B2E] text-blue-400 border border-blue-500/20 shrink-0">
+                                        {sol.code}
+                                      </span>
+                                    </div>
+                                    {sol.shortDescription && (
+                                      <p className="text-[11px] text-slate-500 line-clamp-1 max-w-[320px] mt-0.5">
+                                        {sol.shortDescription}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              </td>
+
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#111B2E] text-slate-300 border border-white/[0.08]">
+                                  Sub-service
+                                </span>
+                              </td>
+
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <span className="font-mono text-[11px] font-bold text-slate-300">
+                                  {core.code}
+                                </span>
+                              </td>
+
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[11px] text-slate-300 font-medium">
+                                    {sol.features.length} specs
+                                  </span>
+                                  {subLinkedProducts > 0 && (
+                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                                      • {subLinkedProducts} products
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <ActiveToggleSwitch
+                                  isActive={sol.status === "ACTIVE"}
+                                  disabled={Boolean(togglingKeys[`sub:${sol.id}`])}
+                                  onClick={() =>
+                                    handleToggleActive(
+                                      sol.slug,
+                                      sol.status === "ACTIVE",
+                                      sol.title,
+                                      `sub:${sol.id}`
+                                    )
+                                  }
+                                />
+                              </td>
+
+                              <td className="px-5 py-3 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => moveSubCard(sol.id, "up")}
+                                    disabled={index === 0}
+                                    title="Move Up"
+                                    className="w-7 h-7 rounded-lg bg-[#111B2E] hover:bg-slate-800 disabled:opacity-30 text-slate-400 hover:text-white flex items-center justify-center border border-white/[0.06]"
+                                  >
+                                    <FaChevronUp className="text-[9px]" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => moveSubCard(sol.id, "down")}
+                                    disabled={index === core.items.length - 1}
+                                    title="Move Down"
+                                    className="w-7 h-7 rounded-lg bg-[#111B2E] hover:bg-slate-800 disabled:opacity-30 text-slate-400 hover:text-white flex items-center justify-center border border-white/[0.06]"
+                                  >
+                                    <FaChevronDown className="text-[9px]" />
+                                  </button>
+                                  <Link
+                                    href={`/admin/manage-solusions/edit?id=${sol.standaloneDbId || sol.id}&parent=${core.slug}`}
+                                    title="Full Specs Editor"
+                                    className="px-2 py-1.5 rounded-lg bg-[#111B2E] hover:bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-white/[0.08]"
+                                  >
+                                    Specs
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditSubModal(sol)}
+                                    className="px-2.5 py-1.5 rounded-lg bg-[#111B2E] hover:bg-blue-600 text-slate-200 hover:text-white text-[11px] font-semibold border border-white/[0.08] inline-flex items-center gap-1 transition-colors"
+                                  >
+                                    <FaEdit className="text-[10px]" />
+                                    <span>Edit</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteSubCard(sol)}
+                                    className="px-2.5 py-1.5 rounded-lg bg-[#111B2E] hover:bg-rose-600 text-rose-400 hover:text-white text-[11px] font-semibold border border-rose-500/25 inline-flex items-center gap-1 transition-colors"
+                                  >
+                                    <FaTrashAlt className="text-[10px]" />
+                                    <span>Delete</span>
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="px-5 py-3 bg-[#0d1629]/80 border-t border-white/[0.06] text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Deleting a core service asks for confirmation and hides its nested sub-services and linked products from the live website.
+            </span>
+            <span className="text-slate-500 font-mono text-[10px]">
+              Switch to Grid view anytime for rich card previews
+            </span>
+          </div>
+        </div>
       ) : (
         <div className="space-y-6">
           {visibleCoreGroups.map((core) => {
             const isCollapsed = Boolean(collapsedCores[core.slug]);
-            const isCoreActive = !disabledSlugs.includes(core.slug.toLowerCase());
-            if (searchQuery.trim() && core.items.length === 0 && !core.title.toLowerCase().includes(searchQuery.toLowerCase())) {
-              return null;
-            }
+            const isCoreActive = core.isCoreActive;
 
             return (
               <div
@@ -1431,7 +1901,7 @@ function ManageSolutionsDashboard() {
                           <span>Add First {core.code} Sub-Service</span>
                         </button>
                       </div>
-                    ) : viewMode === "grid" ? (
+                    ) : (
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                         {core.items.map((sol, index) => (
                           <div
@@ -1568,71 +2038,6 @@ function ManageSolutionsDashboard() {
                           </div>
                         ))}
                       </div>
-                    ) : (
-                      /* Compact List View */
-                      <div className="space-y-2.5">
-                        {core.items.map((sol, index) => (
-                          <div
-                            key={sol.id}
-                            className="p-3.5 sm:p-4 rounded-xl bg-[#111B2E] border border-white/[0.08] hover:border-blue-500/40 flex flex-wrap items-center justify-between gap-4 transition-all"
-                          >
-                            <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                              <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#0B1221] text-blue-400 border border-blue-500/30 shrink-0">
-                                {sol.code}
-                              </span>
-                              <div className="min-w-0">
-                                <h4 className="font-bold text-white text-sm truncate">{sol.title}</h4>
-                                <p className="text-xs text-slate-400 truncate mt-0.5">{sol.shortDescription}</p>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                              <ActiveToggleSwitch
-                                isActive={sol.status === "ACTIVE"}
-                                disabled={Boolean(togglingKeys[`sub:${sol.id}`])}
-                                onClick={() =>
-                                  handleToggleActive(
-                                    sol.slug,
-                                    sol.status === "ACTIVE",
-                                    sol.title,
-                                    `sub:${sol.id}`
-                                  )
-                                }
-                              />
-                              <button
-                                type="button"
-                                onClick={() => moveSubCard(sol.id, "up")}
-                                disabled={index === 0}
-                                className="w-7 h-7 rounded bg-[#0B1221] hover:bg-slate-800 disabled:opacity-30 text-slate-400 hover:text-white flex items-center justify-center text-xs"
-                              >
-                                <FaChevronUp className="text-[10px]" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => moveSubCard(sol.id, "down")}
-                                disabled={index === core.items.length - 1}
-                                className="w-7 h-7 rounded bg-[#0B1221] hover:bg-slate-800 disabled:opacity-30 text-slate-400 hover:text-white flex items-center justify-center text-xs"
-                              >
-                                <FaChevronDown className="text-[10px]" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openEditSubModal(sol)}
-                                className="w-7 h-7 rounded bg-[#0B1221] hover:bg-blue-600 text-slate-400 hover:text-white flex items-center justify-center text-xs"
-                              >
-                                <FaEdit className="text-[10px]" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteSubCard(sol)}
-                                className="w-7 h-7 rounded bg-[#0B1221] hover:bg-rose-600 text-slate-400 hover:text-white flex items-center justify-center text-xs"
-                              >
-                                <FaTrashAlt className="text-[10px]" />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
                     )}
                   </div>
                 )}
@@ -1755,12 +2160,20 @@ function ManageSolutionsDashboard() {
                   ))}
                 </ul>
                 <p className="text-[11px] text-rose-200/80 pt-1 border-t border-rose-500/20">
-                  Deleting this Core Service will remove it and hide all {deleteConfirmTarget.childCount} sub-service(s) from the live website. If you only want to hide it temporarily, click Cancel and toggle <strong>Inactive</strong> instead.
+                  Deleting this Core Service will remove it and hide all {deleteConfirmTarget.childCount} sub-service(s)
+                  {deleteConfirmTarget.linkedProductsCount > 0
+                    ? ` (along with ${deleteConfirmTarget.linkedProductsCount} linked catalog product reference(s))`
+                    : ""}{" "}
+                  from the live website. If you only want to hide it temporarily, click Cancel and toggle <strong>Inactive</strong> instead.
                 </p>
               </div>
             ) : (
               <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 leading-relaxed">
-                This action will remove this item from both the Admin dashboard and the live website. Are you sure you want to proceed?
+                This action will remove this item from both the Admin dashboard and the live website
+                {deleteConfirmTarget.linkedProductsCount > 0
+                  ? ` (note: ${deleteConfirmTarget.linkedProductsCount} linked product reference(s) may be affected)`
+                  : ""}
+                . Are you sure you want to proceed?
               </div>
             )}
 
