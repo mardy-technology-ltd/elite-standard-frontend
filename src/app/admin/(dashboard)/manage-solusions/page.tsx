@@ -290,6 +290,7 @@ function ManageSolutionsDashboard() {
   const [collapsedCores, setCollapsedCores] = useState<Record<string, boolean>>({});
   const [hasUnsavedOrder, setHasUnsavedOrder] = useState(false);
   const [savingAction, setSavingAction] = useState(false);
+  const [togglingKeys, setTogglingKeys] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   // Core Service (PDCP-level) Modal
@@ -974,9 +975,14 @@ function ManageSolutionsDashboard() {
     }
   };
 
-  const handleToggleActive = async (slug: string, currentActive: boolean, label: string) => {
+  const handleToggleActive = async (
+    slug: string,
+    currentActive: boolean,
+    label: string,
+    toggleKey: string
+  ) => {
     const nextActive = !currentActive;
-    setSavingAction(true);
+    setTogglingKeys((prev) => ({ ...prev, [toggleKey]: true }));
     try {
       const res = await fetch("/api/admin/services", {
         method: "PATCH",
@@ -1004,7 +1010,11 @@ function ManageSolutionsDashboard() {
     } catch (err: any) {
       showToast("error", err.message);
     } finally {
-      setSavingAction(false);
+      setTogglingKeys((prev) => {
+        const next = { ...prev };
+        delete next[toggleKey];
+        return next;
+      });
     }
   };
 
@@ -1344,8 +1354,8 @@ function ManageSolutionsDashboard() {
                   <div className="flex flex-wrap items-center gap-2">
                     <ActiveToggleSwitch
                       isActive={isCoreActive}
-                      disabled={savingAction}
-                      onClick={() => handleToggleActive(core.slug, isCoreActive, core.title)}
+                      disabled={Boolean(togglingKeys[`core:${core.id}`])}
+                      onClick={() => handleToggleActive(core.slug, isCoreActive, core.title, `core:${core.id}`)}
                     />
 
                     <Link
@@ -1436,8 +1446,15 @@ function ManageSolutionsDashboard() {
                                 </span>
                                 <ActiveToggleSwitch
                                   isActive={sol.status === "ACTIVE"}
-                                  disabled={savingAction}
-                                  onClick={() => handleToggleActive(sol.slug, sol.status === "ACTIVE", sol.title)}
+                                  disabled={Boolean(togglingKeys[`sub:${sol.id}`])}
+                                  onClick={() =>
+                                    handleToggleActive(
+                                      sol.slug,
+                                      sol.status === "ACTIVE",
+                                      sol.title,
+                                      `sub:${sol.id}`
+                                    )
+                                  }
                                 />
                               </div>
 
@@ -1572,8 +1589,15 @@ function ManageSolutionsDashboard() {
                             <div className="flex items-center gap-2">
                               <ActiveToggleSwitch
                                 isActive={sol.status === "ACTIVE"}
-                                disabled={savingAction}
-                                onClick={() => handleToggleActive(sol.slug, sol.status === "ACTIVE", sol.title)}
+                                disabled={Boolean(togglingKeys[`sub:${sol.id}`])}
+                                onClick={() =>
+                                  handleToggleActive(
+                                    sol.slug,
+                                    sol.status === "ACTIVE",
+                                    sol.title,
+                                    `sub:${sol.id}`
+                                  )
+                                }
                               />
                               <button
                                 type="button"
