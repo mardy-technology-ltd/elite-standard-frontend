@@ -282,9 +282,33 @@ export default function AdminSectorsPage() {
 
       {/* Grid of Sector Cards */}
       {loading ? (
-        <div className="py-20 text-center">
-          <div className="w-10 h-10 border-4 border-amber-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-slate-500 text-sm">Loading industry sectors...</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between"
+            >
+              <div>
+                <div className="h-44 w-full bg-slate-200 relative">
+                  <div className="absolute top-3 left-3 h-6 w-16 rounded-md bg-slate-300" />
+                  <div className="absolute top-3 right-3 h-6 w-16 rounded-full bg-slate-300" />
+                  <div className="absolute bottom-3 left-4 w-10 h-10 rounded-xl bg-amber-300/60" />
+                </div>
+                <div className="p-5 space-y-2.5">
+                  <div className="h-5 w-2/3 rounded bg-slate-200" />
+                  <div className="h-3 w-full rounded bg-slate-100" />
+                  <div className="h-3 w-5/6 rounded bg-slate-100" />
+                </div>
+              </div>
+              <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                <div className="h-3 w-20 rounded bg-slate-200" />
+                <div className="flex gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-slate-200" />
+                  <div className="w-7 h-7 rounded-lg bg-slate-200" />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       ) : items.length === 0 ? (
         <div className="bg-white p-12 text-center rounded-2xl border border-slate-200">

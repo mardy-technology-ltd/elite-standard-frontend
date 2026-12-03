@@ -131,6 +131,7 @@ export default function AdminProductsPage() {
   ];
 
   const fetchProducts = useCallback(async () => {
+    setLoading(true);
     try {
       const url = new URL("/api/admin/products", window.location.origin);
       if (selectedCategory !== "all") url.searchParams.set("category", selectedCategory);
@@ -433,9 +434,58 @@ export default function AdminProductsPage() {
       {/* Products Table */}
       <div className="bg-slate-900/90 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
         {loading ? (
-          <div className="p-12 text-center">
-            <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            <p className="text-xs text-slate-400">Loading catalog from database...</p>
+          <div className="overflow-x-auto animate-pulse">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-800">
+                <tr>
+                  <th className="px-5 py-3.5">Product &amp; Thumbnail</th>
+                  <th className="px-5 py-3.5">Category &amp; Brand</th>
+                  <th className="px-5 py-3.5">Pricing</th>
+                  <th className="px-5 py-3.5">Gallery Images</th>
+                  <th className="px-5 py-3.5">Inventory</th>
+                  <th className="px-5 py-3.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <tr key={idx}>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-lg bg-slate-800 border border-slate-700/70 shrink-0" />
+                        <div className="space-y-2">
+                          <div className="h-4 w-44 rounded bg-slate-800" />
+                          <div className="h-3 w-20 rounded bg-blue-500/20" />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="space-y-1.5">
+                        <div className="h-5 w-24 rounded-md bg-slate-800" />
+                        <div className="h-3 w-20 rounded bg-slate-800/70" />
+                      </div>
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="space-y-1.5">
+                        <div className="h-4 w-20 rounded bg-emerald-500/20" />
+                        <div className="h-3 w-16 rounded bg-slate-800/70" />
+                      </div>
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="h-6 w-24 rounded-md bg-blue-500/15" />
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="h-5 w-20 rounded-full bg-emerald-500/15" />
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-lg bg-slate-800" />
+                        <div className="w-8 h-8 rounded-lg bg-slate-800" />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         ) : products.length === 0 ? (
           <div className="p-12 text-center text-slate-400 text-sm">

@@ -737,8 +737,55 @@ export default function AdminServicesPage() {
 
       {/* Services List Table / Grid */}
       {loading ? (
-        <div className="flex items-center justify-center p-16">
-          <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+        <div className="bg-slate-900/40 rounded-2xl border border-slate-800 overflow-hidden shadow-xl animate-pulse">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs text-slate-300">
+              <thead className="bg-slate-950/80 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <tr>
+                  <th className="px-4 py-3">Service &amp; Discipline</th>
+                  <th className="px-4 py-3">Code / Slug</th>
+                  <th className="px-4 py-3">Compliance</th>
+                  <th className="px-4 py-3">Sub-Services</th>
+                  <th className="px-4 py-3">Order</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <tr key={idx}>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-lg bg-slate-800 shrink-0" />
+                        <div className="space-y-1.5">
+                          <div className="h-4 w-44 rounded bg-slate-800" />
+                          <div className="h-4 w-20 rounded bg-blue-500/15" />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 space-y-1.5">
+                      <div className="h-4 w-24 rounded bg-slate-800" />
+                      <div className="h-3 w-20 rounded bg-slate-800/70" />
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="h-5 w-24 rounded bg-slate-800" />
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="h-5 w-16 rounded bg-slate-800" />
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="h-4 w-8 rounded bg-slate-800" />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex gap-1.5">
+                        <div className="w-7 h-7 rounded bg-slate-800" />
+                        <div className="w-7 h-7 rounded bg-slate-800" />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : services.length === 0 ? (
         <div className="bg-slate-900/40 rounded-2xl border border-slate-800 p-12 text-center">

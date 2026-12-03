@@ -819,9 +819,47 @@ export default function AdminNewsletterPage() {
 
           {/* Bulletins Table */}
           {loadingBulletins ? (
-            <div className="p-12 text-center text-slate-400 flex flex-col items-center justify-center gap-3">
-              <FaSpinner className="animate-spin text-2xl text-amber-500" />
-              <span className="text-xs">Loading engineering bulletins...</span>
+            <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden shadow-xl animate-pulse">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-300">
+                  <thead className="bg-slate-950/80 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                    <tr>
+                      <th className="px-4 py-3.5">Issue &amp; Category</th>
+                      <th className="px-4 py-3.5">Title &amp; Insights</th>
+                      <th className="px-4 py-3.5">Date &amp; Read Time</th>
+                      <th className="px-4 py-3.5">Status</th>
+                      <th className="px-4 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {Array.from({ length: 5 }).map((_, idx) => (
+                      <tr key={idx}>
+                        <td className="px-4 py-3.5 space-y-1.5">
+                          <div className="h-4 w-20 rounded bg-slate-800" />
+                          <div className="h-3 w-16 rounded bg-amber-500/20" />
+                        </td>
+                        <td className="px-4 py-3.5 space-y-1.5">
+                          <div className="h-4 w-56 rounded bg-slate-800" />
+                          <div className="h-3 w-72 rounded bg-slate-800/70" />
+                        </td>
+                        <td className="px-4 py-3.5 space-y-1.5">
+                          <div className="h-3.5 w-24 rounded bg-slate-800" />
+                          <div className="h-3 w-16 rounded bg-slate-800/70" />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="h-5 w-16 rounded-full bg-emerald-500/15" />
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <div className="inline-flex gap-1.5">
+                            <div className="w-7 h-7 rounded bg-slate-800" />
+                            <div className="w-7 h-7 rounded bg-slate-800" />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ) : bulletins.length === 0 ? (
             <div className="p-12 text-center bg-slate-900/30 border border-slate-800 rounded-2xl">
@@ -1044,12 +1082,29 @@ export default function AdminNewsletterPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
                   {loadingSubs ? (
-                    <tr>
-                      <td colSpan={6} className="py-12 text-center text-slate-500">
-                        <FaSync className="animate-spin text-lg mx-auto mb-2 text-accent" />
-                        Loading newsletter subscribers...
-                      </td>
-                    </tr>
+                    Array.from({ length: 6 }).map((_, idx) => (
+                      <tr key={idx} className="animate-pulse">
+                        <td className="py-3.5 px-4 space-y-1.5">
+                          <div className="h-3.5 w-44 rounded bg-slate-800" />
+                          <div className="h-3 w-24 rounded bg-slate-800/70" />
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="h-5 w-24 rounded-full bg-slate-800" />
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="h-3.5 w-20 rounded bg-slate-800/80" />
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="h-6 w-20 rounded-full bg-emerald-500/15" />
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="h-3 w-24 rounded bg-slate-800/80" />
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <div className="w-7 h-7 rounded bg-slate-800 ml-auto" />
+                        </td>
+                      </tr>
+                    ))
                   ) : subscribers.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-12 text-center text-slate-500">

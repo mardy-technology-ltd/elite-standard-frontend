@@ -322,9 +322,30 @@ export default function AdminClientsPage() {
 
       {/* Grid of Clients / Brand Cards */}
       {loading ? (
-        <div className="p-16 text-center text-slate-500 bg-slate-900 border border-slate-800 rounded-2xl">
-          <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm">Loading corporate references...</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 animate-pulse">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="h-5 w-24 rounded-md bg-blue-500/15" />
+                <div className="w-4 h-4 rounded-full bg-slate-800" />
+              </div>
+              <div className="w-full h-24 bg-slate-800/80 rounded-xl mb-3" />
+              <div className="space-y-2 mb-3">
+                <div className="h-4 w-3/4 rounded bg-slate-800" />
+                <div className="h-3 w-1/2 rounded bg-slate-800/70" />
+              </div>
+              <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
+                <div className="h-3 w-14 rounded bg-slate-800" />
+                <div className="flex gap-1.5">
+                  <div className="w-7 h-7 rounded-lg bg-slate-800" />
+                  <div className="w-7 h-7 rounded-lg bg-slate-800" />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       ) : items.length === 0 ? (
         <div className="p-16 text-center text-slate-500 bg-slate-900 border border-slate-800 rounded-2xl">

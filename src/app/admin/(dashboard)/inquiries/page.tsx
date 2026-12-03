@@ -156,9 +156,45 @@ export default function AdminInquiriesPage() {
 
       {/* Inquiries Table / Cards */}
       {loading ? (
-        <div className="p-12 text-center bg-slate-900/90 rounded-2xl border border-slate-800">
-          <div className="w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-          <p className="text-xs text-slate-400">Loading leads from Supabase...</p>
+        <div className="bg-slate-900/90 rounded-2xl border border-slate-800 overflow-hidden shadow-xl animate-pulse">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-800">
+                <tr>
+                  <th className="px-5 py-3.5">Customer &amp; Facility</th>
+                  <th className="px-5 py-3.5">Equipment / Inquiry</th>
+                  <th className="px-5 py-3.5">Contact Channels</th>
+                  <th className="px-5 py-3.5">Status Flow</th>
+                  <th className="px-5 py-3.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <tr key={idx}>
+                    <td className="px-5 py-4 space-y-1.5">
+                      <div className="h-4 w-32 rounded bg-slate-800" />
+                      <div className="h-3 w-24 rounded bg-slate-800/70" />
+                      <div className="h-2.5 w-20 rounded bg-slate-800/60" />
+                    </td>
+                    <td className="px-5 py-4 space-y-1.5">
+                      <div className="h-4 w-44 rounded bg-slate-800" />
+                      <div className="h-3 w-52 rounded bg-slate-800/70" />
+                    </td>
+                    <td className="px-5 py-4 space-y-1.5">
+                      <div className="h-3.5 w-28 rounded bg-blue-500/20" />
+                      <div className="h-3 w-36 rounded bg-slate-800/70" />
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="h-7 w-28 rounded-lg bg-slate-800" />
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      <div className="w-8 h-8 rounded-lg bg-slate-800 ml-auto" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : filtered.length === 0 ? (
         <div className="p-12 text-center text-slate-400 text-sm bg-slate-900/90 rounded-2xl border border-slate-800">

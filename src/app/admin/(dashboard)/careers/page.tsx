@@ -753,8 +753,55 @@ export default function AdminCareersPage() {
 
           {/* Positions Table */}
           {loadingPositions ? (
-            <div className="flex items-center justify-center p-16">
-              <div className="w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin" />
+            <div className="bg-slate-900/40 rounded-2xl border border-slate-800 overflow-hidden shadow-xl animate-pulse">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-300">
+                  <thead className="bg-slate-950/80 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <tr>
+                      <th className="px-4 py-3">Job Title &amp; Overview</th>
+                      <th className="px-4 py-3">Location &amp; Type</th>
+                      <th className="px-4 py-3">Salary &amp; Exp</th>
+                      <th className="px-4 py-3">Banner</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Applications</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {Array.from({ length: 5 }).map((_, idx) => (
+                      <tr key={idx}>
+                        <td className="px-4 py-3.5 space-y-1.5">
+                          <div className="h-4 w-40 rounded bg-slate-800" />
+                          <div className="h-3 w-52 rounded bg-slate-800/70" />
+                        </td>
+                        <td className="px-4 py-3.5 space-y-1.5">
+                          <div className="h-3.5 w-24 rounded bg-slate-800" />
+                          <div className="h-4 w-16 rounded bg-slate-800/70" />
+                        </td>
+                        <td className="px-4 py-3.5 space-y-1.5">
+                          <div className="h-3.5 w-24 rounded bg-emerald-500/20" />
+                          <div className="h-3 w-16 rounded bg-slate-800/70" />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="w-12 h-8 rounded bg-slate-800" />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="h-5 w-16 rounded-full bg-emerald-500/15" />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="h-5 w-14 rounded bg-slate-800" />
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <div className="inline-flex gap-1.5">
+                            <div className="w-7 h-7 rounded bg-slate-800" />
+                            <div className="w-7 h-7 rounded bg-slate-800" />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ) : positions.length === 0 ? (
             <div className="bg-slate-900/40 rounded-2xl border border-slate-800 p-12 text-center">
@@ -938,8 +985,55 @@ export default function AdminCareersPage() {
 
           {/* Applications Table */}
           {loadingApplications ? (
-            <div className="flex items-center justify-center p-16">
-              <div className="w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin" />
+            <div className="bg-slate-900/40 rounded-2xl border border-slate-800 overflow-hidden shadow-xl animate-pulse">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-300">
+                  <thead className="bg-slate-950/80 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <tr>
+                      <th className="px-4 py-3">Candidate Info</th>
+                      <th className="px-4 py-3">Applied Position</th>
+                      <th className="px-4 py-3">Experience</th>
+                      <th className="px-4 py-3">Resume / CV</th>
+                      <th className="px-4 py-3">Cover Note</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {Array.from({ length: 5 }).map((_, idx) => (
+                      <tr key={idx}>
+                        <td className="px-4 py-3.5 space-y-1.5">
+                          <div className="h-4 w-32 rounded bg-slate-800" />
+                          <div className="h-3 w-24 rounded bg-slate-800/70" />
+                          <div className="h-3 w-36 rounded bg-slate-800/60" />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="h-4 w-36 rounded bg-slate-800" />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="h-4 w-16 rounded bg-slate-800" />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="h-6 w-20 rounded bg-slate-800" />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="h-3 w-28 rounded bg-slate-800/70" />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="h-6 w-24 rounded bg-slate-800" />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="h-3 w-20 rounded bg-slate-800/70" />
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <div className="w-7 h-7 rounded bg-slate-800 ml-auto" />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ) : applications.length === 0 ? (
             <div className="bg-slate-900/40 rounded-2xl border border-slate-800 p-12 text-center">

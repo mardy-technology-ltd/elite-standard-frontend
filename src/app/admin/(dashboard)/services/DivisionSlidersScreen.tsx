@@ -303,8 +303,29 @@ export default function DivisionSlidersScreen({
           </div>
 
           {loading ? (
-            <div className="bg-slate-900/40 rounded-2xl border border-slate-800 p-16 flex items-center justify-center">
-              <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+            <div className="space-y-4 animate-pulse">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="p-5 bg-slate-900/70 border border-slate-800 rounded-2xl space-y-4"
+                >
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-6 h-6 rounded-lg bg-slate-800" />
+                      <div className="h-4 w-24 rounded bg-slate-800" />
+                    </div>
+                    <div className="w-7 h-7 rounded bg-slate-800" />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                    <div className="md:col-span-5 h-32 rounded-xl bg-slate-800" />
+                    <div className="md:col-span-7 space-y-2.5">
+                      <div className="h-8 w-full rounded-lg bg-slate-800" />
+                      <div className="h-8 w-full rounded-lg bg-slate-800" />
+                      <div className="h-14 w-full rounded-lg bg-slate-800" />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           ) : slides.length === 0 ? (
             <div className="bg-slate-900/40 rounded-2xl border border-slate-800 p-12 text-center text-slate-400 text-xs">

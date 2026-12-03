@@ -518,9 +518,38 @@ export default function AdminProjectsPage() {
 
           {/* Projects Cards Grid */}
           {loading ? (
-            <div className="p-16 text-center bg-slate-900/90 rounded-2xl border border-slate-800">
-              <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-              <p className="text-xs text-slate-400">Loading projects repository...</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="h-48 w-full bg-slate-800 relative">
+                      <div className="absolute top-3 right-3 flex gap-1.5">
+                        <div className="h-5 w-16 rounded-md bg-slate-700" />
+                        <div className="h-5 w-14 rounded-md bg-blue-600/30" />
+                      </div>
+                      <div className="absolute bottom-3 left-3 h-5 w-20 rounded bg-slate-700/80" />
+                    </div>
+                    <div className="p-5 space-y-3">
+                      <div className="h-5 w-3/4 rounded bg-slate-800" />
+                      <div className="space-y-2">
+                        <div className="h-3.5 w-1/2 rounded bg-slate-800/80" />
+                        <div className="h-3 w-2/3 rounded bg-slate-800/70" />
+                        <div className="h-3 w-1/3 rounded bg-slate-800/70" />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="px-5 py-3.5 bg-slate-950/50 border-t border-slate-800/80 flex items-center justify-between">
+                    <div className="h-4 w-20 rounded bg-slate-800" />
+                    <div className="flex gap-2">
+                      <div className="w-8 h-8 rounded-lg bg-slate-800" />
+                      <div className="w-8 h-8 rounded-lg bg-slate-800" />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           ) : projects.length === 0 ? (
             <div className="p-16 text-center bg-slate-900/90 rounded-2xl border border-slate-800 space-y-3">
