@@ -12,6 +12,10 @@ import {
   FaQuestionCircle,
   FaBuilding,
   FaExclamationTriangle,
+  FaImages,
+  FaPlus,
+  FaArrowUp,
+  FaArrowDown,
 } from "react-icons/fa";
 
 export interface NestedSubServiceDraft {
@@ -36,6 +40,13 @@ export interface SectorDetailDraft {
   features: string[];
 }
 
+export interface CoreGallerySlide {
+  image: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+}
+
 export interface CoreServiceModalData {
   id?: string;
   isDbBacked?: boolean;
@@ -48,6 +59,7 @@ export interface CoreServiceModalData {
   fullDescription: string;
   icon: string;
   bannerImage: string;
+  gallery?: CoreGallerySlide[];
   compliance: string[];
   problems: string[];
   solutions: string[];
@@ -58,6 +70,7 @@ export interface CoreServiceModalData {
     residential: SectorDetailDraft;
     commercial: SectorDetailDraft;
     industrial: SectorDetailDraft;
+    gallery?: CoreGallerySlide[];
   };
 }
 
@@ -93,11 +106,13 @@ export default function CoreServiceModal({
   onSuccess,
 }: CoreServiceModalProps) {
   const isEditing = Boolean(initialData?.id && initialData?.isDbBacked);
-  const [activeTab, setActiveTab] = useState<"basic" | "engineering" | "faqs_sectors">("basic");
+  const [activeTab, setActiveTab] = useState<"basic" | "slider" | "engineering" | "faqs_sectors">("basic");
   const [saving, setSaving] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [uploadingSlideIdx, setUploadingSlideIdx] = useState<number | "bulk" | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
+  const bulkSlideInputRef = useRef<HTMLInputElement>(null);
 
   const initialCode = initialData?.code || "";
 
@@ -142,6 +157,23 @@ export default function CoreServiceModal({
     industrial: initialData?.sectors?.industrial || emptySector("Industrial", initialCode),
   });
 
+  // Tab 2: Showcase Slider Images & Bottom-Left Overlay Text
+  const seedGallery: CoreGallerySlide[] = (() => {
+    const raw =
+      Array.isArray(initialData?.gallery) && initialData.gallery.length > 0
+        ? initialData.gallery
+        : Array.isArray(initialData?.sectors?.gallery) && initialData.sectors.gallery.length > 0
+        ? initialData.sectors.gallery
+        : [];
+    return raw.map((g: any) => ({
+      image: g?.image || g?.url || "",
+      badge: g?.badge || "",
+      title: g?.title || "",
+      subtitle: g?.subtitle || g?.description || "",
+    }));
+  })();
+  const [gallery, setGallery] = useState<CoreGallerySlide[]>(seedGallery);
+
   const handleTitleChange = (val: string) => {
     setTitle(val);
     if (!initialData?.slug) {
@@ -180,6 +212,76 @@ export default function CoreServiceModal({
     }
   };
 
+  const handleBulkSlideUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    if (files.length === 0) return;
+    setUploadingSlideIdx("bulk");
+    setErrorMsg(null);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of files) {
+        const url = await uploadFile(file);
+        if (url) uploadedUrls.push(url);
+      }
+      if (uploadedUrls.length > 0) {
+        setGallery((prev) => [
+          ...prev,
+          ...uploadedUrls.map((url, offset) => ({
+            image: url,
+            badge: "Turnkey Execution • 24/7 Support",
+            title: `${title.trim() || code.trim() || "System"} - Installation #${prev.length + offset + 1}`,
+            subtitle: shortDescription.trim() || fullDescription.trim() || "",
+          })),
+        ]);
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || "Slider image upload failed");
+    } finally {
+      setUploadingSlideIdx(null);
+      e.target.value = "";
+    }
+  };
+
+  const handleSingleSlideImageUpload = async (idx: number, file?: File) => {
+    if (!file) return;
+    setUploadingSlideIdx(idx);
+    setErrorMsg(null);
+    try {
+      const url = await uploadFile(file);
+      if (url) {
+        setGallery((prev) => prev.map((item, i) => (i === idx ? { ...item, image: url } : item)));
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || "Slide image upload failed");
+    } finally {
+      setUploadingSlideIdx(null);
+    }
+  };
+
+  const addEmptySlide = () => {
+    setGallery((prev) => [
+      ...prev,
+      {
+        image: bannerImage || "",
+        badge: "Turnkey Execution • 24/7 Support",
+        title: `${title.trim() || code.trim() || "System"} - Installation #${prev.length + 1}`,
+        subtitle: shortDescription.trim() || "",
+      },
+    ]);
+  };
+
+  const moveSlide = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= gallery.length) return;
+    setGallery((prev) => {
+      const next = [...prev];
+      const temp = next[idx];
+      next[idx] = next[target];
+      next[target] = temp;
+      return next;
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -199,6 +301,15 @@ export default function CoreServiceModal({
         .replace(/^-+|-+$/g, "")
     ).toLowerCase();
 
+    const cleanedGallery = gallery
+      .filter((s) => s.image.trim() || s.title.trim() || s.subtitle.trim() || s.badge.trim())
+      .map((s) => ({
+        image: s.image.trim() || bannerImage,
+        badge: s.badge.trim(),
+        title: s.title.trim(),
+        subtitle: s.subtitle.trim(),
+      }));
+
     const payload = {
       id: initialData?.id || `s-${cleanSlug}-${Date.now()}`,
       slug: cleanSlug,
@@ -210,6 +321,7 @@ export default function CoreServiceModal({
       fullDescription: fullDescription.trim() || shortDescription.trim(),
       icon,
       bannerImage,
+      gallery: cleanedGallery,
       compliance: complianceText
         .split(",")
         .map((c) => c.trim())
@@ -228,7 +340,10 @@ export default function CoreServiceModal({
         .filter(Boolean),
       subServices: Array.isArray(initialData?.subServices) ? initialData.subServices : [],
       faqs: faqs.filter((f) => f.question.trim() && f.answer.trim()),
-      sectors,
+      sectors: {
+        ...sectors,
+        gallery: cleanedGallery,
+      },
     };
 
     setSaving(true);
@@ -283,8 +398,9 @@ export default function CoreServiceModal({
         <div className="px-5 sm:px-6 pt-3 border-b border-white/[0.08] flex flex-wrap gap-2 bg-[#0B1221]">
           {[
             { id: "basic", label: "1. Basic Info & Banner", icon: <FaCogs /> },
-            { id: "engineering", label: "2. Problems, Solutions & Scope", icon: <FaExclamationTriangle /> },
-            { id: "faqs_sectors", label: "3. FAQs & 3 Sectors", icon: <FaBuilding /> },
+            { id: "slider", label: `2. Showcase Slider (${gallery.length})`, icon: <FaImages /> },
+            { id: "engineering", label: "3. Problems, Solutions & Scope", icon: <FaExclamationTriangle /> },
+            { id: "faqs_sectors", label: "4. FAQs & 3 Sectors", icon: <FaBuilding /> },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -432,10 +548,10 @@ export default function CoreServiceModal({
                 <label className="font-bold text-slate-300">Banner Image (URL or Upload)</label>
                 <div className="flex flex-wrap items-center gap-3">
                   <input
-                    type="url"
+                    type="text"
                     value={bannerImage}
                     onChange={(e) => setBannerImage(e.target.value)}
-                    placeholder="https://images.unsplash.com/..."
+                    placeholder="https://images.unsplash.com/... or /uploads/..."
                     className="flex-1 min-w-[240px] bg-[#111B2E] border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-white focus:border-blue-500 focus:outline-none"
                   />
                   <input
@@ -464,7 +580,227 @@ export default function CoreServiceModal({
             </div>
           )}
 
-          {/* TAB 2: PROBLEMS, SOLUTIONS & SCOPE */}
+          {/* TAB 2: SHOWCASE SLIDER IMAGES & BOTTOM-LEFT OVERLAY TEXT */}
+          {activeTab === "slider" && (
+            <div className="space-y-4">
+              <div className="p-4 rounded-2xl bg-[#111B2E] border border-blue-500/20 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5 max-w-xl">
+                  <h4 className="font-bold text-white text-sm flex items-center gap-2">
+                    <FaImages className="text-blue-400" />
+                    <span>Field Engineering & System Showcase Slider</span>
+                  </h4>
+                  <p className="text-xs text-slate-400">
+                    Upload multiple slider photos and customize the bottom-left overlay card (Badge, Overlay Title, and Description) for each slide.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={bulkSlideInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleBulkSlideUpload}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => bulkSlideInputRef.current?.click()}
+                    disabled={uploadingSlideIdx === "bulk"}
+                    className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2"
+                  >
+                    <FaUpload />
+                    <span>{uploadingSlideIdx === "bulk" ? "Uploading..." : "Upload Slide Image(s)"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={addEmptySlide}
+                    className="px-3.5 py-2 rounded-xl bg-[#0B1221] hover:bg-slate-800 text-slate-200 text-xs font-bold border border-white/[0.08] flex items-center gap-2"
+                  >
+                    <FaPlus />
+                    <span>Add Slide by URL</span>
+                  </button>
+                </div>
+              </div>
+
+              {gallery.length === 0 ? (
+                <div className="p-8 rounded-2xl bg-[#111B2E]/60 border border-dashed border-white/[0.12] text-center space-y-2">
+                  <FaImages className="mx-auto text-2xl text-slate-500" />
+                  <p className="text-xs font-semibold text-slate-300">
+                    No custom showcase slides added yet.
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Click &quot;Upload Slide Image(s)&quot; or &quot;Add Slide by URL&quot; above to add slider images and bottom-left overlay text.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {gallery.map((slide, idx) => (
+                    <div
+                      key={idx}
+                      className="p-4 rounded-2xl bg-[#111B2E] border border-white/[0.08] space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
+                        <span className="px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-400 font-mono font-bold text-[11px] border border-blue-500/25">
+                          Slide #{idx + 1}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => moveSlide(idx, -1)}
+                            disabled={idx === 0}
+                            title="Move Slide Up"
+                            className="p-1.5 rounded-lg bg-[#0B1221] text-slate-400 hover:text-white disabled:opacity-30 border border-white/[0.08]"
+                          >
+                            <FaArrowUp className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveSlide(idx, 1)}
+                            disabled={idx === gallery.length - 1}
+                            title="Move Slide Down"
+                            className="p-1.5 rounded-lg bg-[#0B1221] text-slate-400 hover:text-white disabled:opacity-30 border border-white/[0.08]"
+                          >
+                            <FaArrowDown className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setGallery((prev) => prev.filter((_, i) => i !== idx))}
+                            title="Remove Slide"
+                            className="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 border border-rose-500/20"
+                          >
+                            <FaTrashAlt className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                        {/* Left Preview */}
+                        <div className="md:col-span-5 space-y-2">
+                          <div className="relative h-40 w-full rounded-xl overflow-hidden border border-white/[0.08] bg-[#0B1221]">
+                            {slide.image ? (
+                              <Image
+                                src={slide.image}
+                                alt={slide.title || `Slide ${idx + 1}`}
+                                fill
+                                className="object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-slate-600 text-xs">
+                                No Image Selected
+                              </div>
+                            )}
+                            {/* Mini bottom-left overlay preview */}
+                            <div className="absolute inset-x-2 bottom-2 p-2.5 rounded-lg bg-slate-900/85 backdrop-blur-sm border border-white/10">
+                              <div className="flex flex-wrap items-center gap-1 mb-1">
+                                <span className="px-1.5 py-0.5 rounded bg-amber-500 text-slate-900 text-[8px] font-bold uppercase">
+                                  {code.trim() || "MEP"} SYSTEM
+                                </span>
+                                {slide.badge && (
+                                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-white text-[8px]">
+                                    {slide.badge}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] font-bold text-white line-clamp-1">
+                                {slide.title || `${title || "Service"} Installation #${idx + 1}`}
+                              </p>
+                              <p className="text-[9px] text-slate-300 line-clamp-2 mt-0.5">
+                                {slide.subtitle || shortDescription || "Overlay description text..."}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={slide.image}
+                              onChange={(e) =>
+                                setGallery((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, image: e.target.value } : item))
+                                )
+                              }
+                              placeholder="Image URL or /uploads/..."
+                              className="flex-1 min-w-0 bg-[#0B1221] border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:border-blue-500 focus:outline-none"
+                            />
+                            <label className="cursor-pointer px-2.5 py-1.5 rounded-lg bg-[#0B1221] hover:bg-slate-800 text-slate-200 font-bold text-[11px] border border-white/[0.08] flex items-center gap-1.5 shrink-0">
+                              <FaUpload className="w-3 h-3" />
+                              <span>{uploadingSlideIdx === idx ? "..." : "Upload"}</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => {
+                                  handleSingleSlideImageUpload(idx, e.target.files?.[0]);
+                                  e.target.value = "";
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
+                        </div>
+
+                        {/* Right Bottom-Left Overlay Text Fields */}
+                        <div className="md:col-span-7 space-y-2.5">
+                          <div className="flex flex-col gap-1">
+                            <label className="text-[11px] font-bold text-slate-300">
+                              Bottom-Left Badge Tag
+                            </label>
+                            <input
+                              type="text"
+                              value={slide.badge}
+                              onChange={(e) =>
+                                setGallery((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, badge: e.target.value } : item))
+                                )
+                              }
+                              placeholder="e.g. Turnkey Execution • 24/7 Support"
+                              className="bg-[#0B1221] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="text-[11px] font-bold text-slate-300">
+                              Bottom-Left Overlay Title
+                            </label>
+                            <input
+                              type="text"
+                              value={slide.title}
+                              onChange={(e) =>
+                                setGallery((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, title: e.target.value } : item))
+                                )
+                              }
+                              placeholder="e.g. CDSP - Turnkey Engineering Execution"
+                              className="bg-[#0B1221] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="text-[11px] font-bold text-slate-300">
+                              Bottom-Left Overlay Description Text
+                            </label>
+                            <textarea
+                              rows={3}
+                              value={slide.subtitle}
+                              onChange={(e) =>
+                                setGallery((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, subtitle: e.target.value } : item))
+                                )
+                              }
+                              placeholder="Text shown at the bottom-left overlay box on this slider image..."
+                              className="bg-[#0B1221] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none resize-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: PROBLEMS, SOLUTIONS & SCOPE */}
           {activeTab === "engineering" && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -504,7 +840,7 @@ export default function CoreServiceModal({
             </div>
           )}
 
-          {/* TAB 3: FAQS & 3 SECTORS */}
+          {/* TAB 4: FAQS & 3 SECTORS */}
           {activeTab === "faqs_sectors" && (
             <div className="space-y-6">
               {/* FAQs */}

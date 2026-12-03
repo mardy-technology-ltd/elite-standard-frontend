@@ -72,7 +72,7 @@ export default function TermsOfServicePage() {
               5. Governing Law
             </h3>
             <p>
-              These Terms of Service shall be governed by and construed in accordance with the laws of the People's Republic of Bangladesh.
+              These Terms of Service shall be governed by and construed in accordance with the laws of the People&apos;s Republic of Bangladesh.
             </p>
           </div>
         </div>

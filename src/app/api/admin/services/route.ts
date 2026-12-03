@@ -29,19 +29,29 @@ export async function GET(req: Request) {
 
     let disabledSlugs: string[] = [];
     let deletedSlugs: string[] = [];
+    const categorySliders: Record<string, any[]> = {};
     try {
       const settings = await prisma.siteSetting.findMany({
-        where: { key: { in: ['disabled_service_slugs', 'deleted_service_slugs'] } },
+        where: {
+          OR: [
+            { key: { in: ['disabled_service_slugs', 'deleted_service_slugs'] } },
+            { key: { startsWith: 'category_slider_' } },
+          ],
+        },
       });
       for (const st of settings) {
         const parsed = st.value ? JSON.parse(st.value) : [];
         if (!Array.isArray(parsed)) continue;
         if (st.key === 'disabled_service_slugs') disabledSlugs = parsed;
-        if (st.key === 'deleted_service_slugs') deletedSlugs = parsed;
+        else if (st.key === 'deleted_service_slugs') deletedSlugs = parsed;
+        else if (st.key.startsWith('category_slider_')) {
+          const sliderKey = st.key.replace('category_slider_', '');
+          categorySliders[sliderKey] = parsed;
+        }
       }
     } catch {}
 
-    return NextResponse.json({ success: true, services, disabledSlugs, deletedSlugs });
+    return NextResponse.json({ success: true, services, disabledSlugs, deletedSlugs, categorySliders });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
@@ -110,6 +120,18 @@ export async function POST(req: Request) {
         orderIndex: typeof data.orderIndex === 'number' ? data.orderIndex : count,
       },
     });
+
+    // Save slider gallery to SiteSetting if provided
+    if (Array.isArray(data.gallery)) {
+      const cleanKey = slug.replace('-systems', '');
+      try {
+        await prisma.siteSetting.upsert({
+          where: { key: `category_slider_${cleanKey}` },
+          update: { value: JSON.stringify(data.gallery) },
+          create: { key: `category_slider_${cleanKey}`, value: JSON.stringify(data.gallery) },
+        });
+      } catch {}
+    }
 
     // Ensure recreated slug is removed from deleted_service_slugs if present
     try {

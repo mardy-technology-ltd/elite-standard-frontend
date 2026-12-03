@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import {
   FaHandshake,
@@ -53,12 +53,15 @@ export default function AdminClientsPage() {
     isActive: true,
   });
 
-  const fetchItems = async () => {
+  const searchRef = useRef(search);
+  searchRef.current = search;
+
+  const fetchItems = useCallback(async () => {
     try {
       setLoading(true);
       const url = new URL("/api/admin/clients", window.location.origin);
       if (categoryFilter !== "ALL") url.searchParams.set("category", categoryFilter);
-      if (search.trim()) url.searchParams.set("search", search.trim());
+      if (searchRef.current.trim()) url.searchParams.set("search", searchRef.current.trim());
 
       const res = await fetch(url.toString());
       if (res.ok) {
@@ -71,11 +74,11 @@ export default function AdminClientsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [categoryFilter]);
 
   useEffect(() => {
     fetchItems();
-  }, [categoryFilter]);
+  }, [fetchItems]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

@@ -4,7 +4,11 @@ import React, { useState, useEffect, useMemo, Suspense, useCallback } from "reac
 import Link from "next/link";
 import Image from "next/image";
 import { servicesData } from "@/lib/mockData";
-import CoreServiceModal, { CoreServiceModalData, NestedSubServiceDraft } from "./CoreServiceModal";
+import CoreServiceModal, {
+  CoreGallerySlide,
+  CoreServiceModalData,
+  NestedSubServiceDraft,
+} from "./CoreServiceModal";
 import SubServiceModal, { SubServiceModalInitial } from "./SubServiceModal";
 import {
   FaSnowflake,
@@ -69,6 +73,7 @@ interface CoreServiceGroup {
   shortDescription: string;
   fullDescription: string;
   bannerImage: string;
+  gallery?: CoreGallerySlide[];
   iconName: string;
   category: "mechanical" | "electrical" | "plumbing";
   compliance: string[];
@@ -146,6 +151,132 @@ function ActiveToggleSwitch({
   );
 }
 
+function AccordionSkeletonList() {
+  return (
+    <div className="space-y-6 animate-pulse">
+      {[0, 1].map((accIdx) => (
+        <div
+          key={accIdx}
+          className="bg-[#0B1221] border border-white/[0.08] rounded-2xl overflow-hidden shadow-lg"
+        >
+          {/* Accordion Header Skeleton */}
+          <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 bg-[#0d1629] border-b border-white/[0.08]">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-[#111B2E] border border-white/[0.06]" />
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="h-4 w-52 sm:w-64 rounded-md bg-slate-800" />
+                  <div className="h-4 w-12 rounded bg-blue-500/15" />
+                  <div className="h-4 w-16 rounded bg-emerald-500/15" />
+                </div>
+                <div className="h-3 w-64 sm:w-80 rounded bg-slate-800/70" />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="h-7 w-20 rounded-full bg-slate-800" />
+              <div className="h-7 w-16 rounded-lg bg-[#111B2E]" />
+              <div className="h-7 w-20 rounded-lg bg-[#111B2E]" />
+              <div className="h-7 w-20 rounded-lg bg-blue-600/20" />
+              <div className="h-7 w-8 rounded-full bg-slate-800" />
+            </div>
+          </div>
+
+          {/* 2-Column Sub-Service Card Skeletons */}
+          <div className="p-4 sm:p-6 bg-[#060B14]/60 grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {[0, 1].map((cardIdx) => (
+              <div
+                key={cardIdx}
+                className="bg-[#111B2E] border border-white/[0.08] rounded-2xl p-5 sm:p-6 space-y-4"
+              >
+                {/* Card Header */}
+                <div className="flex items-center justify-between pb-3.5 border-b border-white/[0.06]">
+                  <div className="flex items-center gap-2">
+                    <div className="h-6 w-20 rounded-md bg-[#0B1221]" />
+                    <div className="h-6 w-20 rounded-full bg-emerald-500/15" />
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {[0, 1, 2, 3, 4].map((b) => (
+                      <div key={b} className="w-7 h-7 rounded-lg bg-[#0B1221]" />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Card Body */}
+                <div className="flex gap-4 items-start">
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-slate-800/80 shrink-0" />
+                  <div className="flex-1 space-y-2.5 pt-1">
+                    <div className="h-4 w-3/4 rounded bg-slate-700/80" />
+                    <div className="h-3 w-full rounded bg-slate-800" />
+                    <div className="h-3 w-5/6 rounded bg-slate-800" />
+                  </div>
+                </div>
+
+                {/* 2x2 Key Deliverables Skeleton */}
+                <div className="pt-2 border-t border-white/[0.06] space-y-2">
+                  <div className="h-2.5 w-32 rounded bg-slate-800" />
+                  <div className="grid grid-cols-2 gap-2">
+                    {[0, 1, 2, 3].map((s) => (
+                      <div key={s} className="h-8 rounded-lg bg-[#0B1221]" />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Card Footer */}
+                <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between">
+                  <div className="h-3 w-24 rounded bg-amber-500/15" />
+                  <div className="h-3 w-16 rounded bg-blue-500/15" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function FullPageSolutionsSkeleton() {
+  return (
+    <div className="min-h-screen bg-[#060B14] text-slate-100 font-sans -m-6 p-6 sm:p-8 space-y-8 animate-pulse">
+      {/* Topbar Skeleton */}
+      <div className="bg-[#0B1221] border border-white/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-2">
+          <div className="h-3 w-48 rounded bg-slate-800" />
+          <div className="h-7 w-64 rounded-lg bg-slate-700/80" />
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="h-9 w-60 rounded-xl bg-[#111B2E]" />
+          <div className="h-9 w-36 rounded-xl bg-[#111B2E]" />
+          <div className="h-9 w-36 rounded-xl bg-blue-600/30" />
+        </div>
+      </div>
+
+      {/* 4 Pillar Cards Skeleton */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[0, 1, 2, 3].map((idx) => (
+          <div key={idx} className="p-4 sm:p-5 rounded-2xl bg-[#0B1221] border border-white/[0.08] space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 rounded-xl bg-[#111B2E]" />
+              <div className="h-5 w-8 rounded-full bg-slate-800" />
+            </div>
+            <div className="h-4 w-36 rounded bg-slate-700/80" />
+            <div className="h-3 w-44 rounded bg-slate-800" />
+          </div>
+        ))}
+      </div>
+
+      {/* Toolbar Skeleton */}
+      <div className="bg-[#0B1221] border border-white/[0.08] px-5 py-3.5 rounded-2xl flex items-center justify-between">
+        <div className="h-6 w-56 rounded-lg bg-[#111B2E]" />
+        <div className="h-8 w-28 rounded-xl bg-[#111B2E]" />
+      </div>
+
+      <AccordionSkeletonList />
+    </div>
+  );
+}
+
 function ManageSolutionsDashboard() {
   const [coreServices, setCoreServices] = useState<CoreServiceGroup[]>([]);
   const [subServiceCards, setSubServiceCards] = useState<SubServiceCardItem[]>([]);
@@ -193,6 +324,12 @@ function ManageSolutionsDashboard() {
       const dbRecords: any[] = res.ok && Array.isArray(data.services) ? data.services : [];
       const fetchedDisabled: string[] = res.ok && Array.isArray(data.disabledSlugs) ? data.disabledSlugs : [];
       const fetchedDeleted: string[] = res.ok && Array.isArray(data.deletedSlugs) ? data.deletedSlugs : [];
+      const categorySliders: Record<string, CoreGallerySlide[]> =
+        res.ok && data.categorySliders && typeof data.categorySliders === "object"
+          ? data.categorySliders
+          : {};
+      const getCleanSliderKey = (slugVal: string) =>
+        (slugVal || "").toLowerCase().replace("-systems", "");
       setDisabledSlugs(fetchedDisabled);
       const disabledSet = new Set(fetchedDisabled.map((s) => s.toLowerCase()));
       const deletedSet = new Set(fetchedDeleted.map((s) => s.toLowerCase()));
@@ -238,17 +375,27 @@ function ManageSolutionsDashboard() {
               }))
             : [];
 
+        const coreSlugVal = dbMatch?.slug || mockCore.slug;
+        const sliderKey = getCleanSliderKey(coreSlugVal);
+        const resolvedGallery =
+          Array.isArray(categorySliders[sliderKey]) && categorySliders[sliderKey].length > 0
+            ? categorySliders[sliderKey]
+            : Array.isArray((source.sectors as any)?.gallery)
+            ? (source.sectors as any).gallery
+            : undefined;
+
         mergedCores.push({
           id: dbMatch?.id || mockCore.id,
           isDbBacked: Boolean(dbMatch),
           isDefaultCore: true,
-          slug: dbMatch?.slug || mockCore.slug,
+          slug: coreSlugVal,
           code: dbMatch?.code || mockCore.code,
           title: dbMatch?.title || mockCore.title,
           subtitle: dbMatch?.subtitle || mockCore.subtitle,
           shortDescription: dbMatch?.shortDescription || mockCore.shortDescription,
           fullDescription: dbMatch?.fullDescription || mockCore.fullDescription,
           bannerImage: dbMatch?.bannerImage || mockCore.bannerImage,
+          gallery: resolvedGallery,
           iconName: dbMatch?.icon || mockCore.icon,
           category: cat,
           compliance: Array.isArray(source.compliance) ? source.compliance : [],
@@ -278,6 +425,14 @@ function ManageSolutionsDashboard() {
             }))
           : [];
 
+        const customSliderKey = getCleanSliderKey(dbCustom.slug);
+        const customResolvedGallery =
+          Array.isArray(categorySliders[customSliderKey]) && categorySliders[customSliderKey].length > 0
+            ? categorySliders[customSliderKey]
+            : Array.isArray((dbCustom.sectors as any)?.gallery)
+            ? (dbCustom.sectors as any).gallery
+            : undefined;
+
         mergedCores.push({
           id: dbCustom.id,
           isDbBacked: true,
@@ -289,6 +444,7 @@ function ManageSolutionsDashboard() {
           shortDescription: dbCustom.shortDescription || "",
           fullDescription: dbCustom.fullDescription || "",
           bannerImage: dbCustom.bannerImage,
+          gallery: customResolvedGallery,
           iconName: dbCustom.icon || "FaBolt",
           category: cat,
           compliance: Array.isArray(dbCustom.compliance) ? dbCustom.compliance : [],
@@ -447,6 +603,7 @@ function ManageSolutionsDashboard() {
       fullDescription: core.fullDescription,
       icon: core.iconName,
       bannerImage: core.bannerImage,
+      gallery: core.gallery,
       compliance: core.compliance,
       problems: core.problems,
       solutions: core.solutions,
@@ -528,6 +685,7 @@ function ManageSolutionsDashboard() {
       fullDescription: core.fullDescription,
       icon: core.iconName,
       bannerImage: core.bannerImage,
+      gallery: core.gallery,
       compliance: core.compliance,
       problems: core.problems,
       solutions: core.solutions,
@@ -955,13 +1113,15 @@ function ManageSolutionsDashboard() {
               <FaLayerGroup />
             </div>
             <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
-              {counts.all}
+              {loading ? <span className="inline-block h-3 w-4 rounded bg-blue-400/40 animate-pulse align-middle" /> : counts.all}
             </span>
           </div>
           <h3 className="font-heading text-sm font-bold text-white group-hover:text-blue-400 transition-colors">
             All MEP Solutions
           </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">{coreServices.length} Core Services total</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            {loading ? "Syncing core services..." : `${coreServices.length} Core Services total`}
+          </p>
           {activePillar === "all" && (
             <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-amber-400 to-cyan-400" />
           )}
@@ -981,7 +1141,7 @@ function ManageSolutionsDashboard() {
               <FaSnowflake />
             </div>
             <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
-              {counts.mechanical}
+              {loading ? <span className="inline-block h-3 w-4 rounded bg-blue-400/40 animate-pulse align-middle" /> : counts.mechanical}
             </span>
           </div>
           <h3 className="font-heading text-sm font-bold text-white group-hover:text-blue-400 transition-colors">
@@ -1005,7 +1165,7 @@ function ManageSolutionsDashboard() {
               <FaBolt />
             </div>
             <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-              {counts.electrical}
+              {loading ? <span className="inline-block h-3 w-4 rounded bg-amber-400/40 animate-pulse align-middle" /> : counts.electrical}
             </span>
           </div>
           <h3 className="font-heading text-sm font-bold text-white group-hover:text-amber-400 transition-colors">
@@ -1029,7 +1189,7 @@ function ManageSolutionsDashboard() {
               <FaWater />
             </div>
             <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-              {counts.plumbing}
+              {loading ? <span className="inline-block h-3 w-4 rounded bg-cyan-400/40 animate-pulse align-middle" /> : counts.plumbing}
             </span>
           </div>
           <h3 className="font-heading text-sm font-bold text-white group-hover:text-cyan-400 transition-colors">
@@ -1096,7 +1256,7 @@ function ManageSolutionsDashboard() {
       {/* 4. CORE SERVICES (PDCP-LEVEL ACCORDIONS) & SUB-SERVICE CARDS */}
       {/* ============================================================== */}
       {loading ? (
-        <div className="p-16 text-center text-slate-400 text-sm">Loading MEP Services from Database...</div>
+        <AccordionSkeletonList />
       ) : (
         <div className="space-y-6">
           {visibleCoreGroups.map((core) => {
@@ -1572,7 +1732,7 @@ function ManageSolutionsDashboard() {
 
 export default function ManageSolutionsPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-slate-500 text-xs">Loading Manage Solutions...</div>}>
+    <Suspense fallback={<FullPageSolutionsSkeleton />}>
       <ManageSolutionsDashboard />
     </Suspense>
   );

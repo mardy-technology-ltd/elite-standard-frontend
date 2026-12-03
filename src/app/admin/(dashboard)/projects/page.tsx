@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -102,7 +102,7 @@ export default function AdminProjectsPage() {
     isFeatured: false,
   });
 
-  const fetchProjects = async () => {
+  const fetchProjects = useCallback(async () => {
     setLoading(true);
     try {
       const url = new URL("/api/admin/projects", window.location.origin);
@@ -120,11 +120,11 @@ export default function AdminProjectsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [search, categoryFilter, subCategoryFilter]);
 
   useEffect(() => {
     fetchProjects();
-  }, [search, categoryFilter, subCategoryFilter]);
+  }, [fetchProjects]);
 
   // Open Create Screen (Dedicated Page, No Pop-up Modal)
   const handleOpenCreate = () => {
@@ -529,7 +529,7 @@ export default function AdminProjectsPage() {
               </div>
               <p className="text-sm font-bold text-white">No projects found</p>
               <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                No case studies match your current search criteria. Click "Add New Project" to publish your first turnkey engineering showcase.
+                No case studies match your current search criteria. Click &quot;Add New Project&quot; to publish your first turnkey engineering showcase.
               </p>
               <button
                 onClick={handleOpenCreate}

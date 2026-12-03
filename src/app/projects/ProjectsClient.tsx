@@ -291,10 +291,12 @@ export default function ProjectsClient({
                               : "border-white/30 opacity-70 hover:opacity-100 hover:border-white"
                           }`}
                         >
-                          <img
+                          <Image
                             src={item.image}
                             alt={item.title}
-                            className="w-full h-full object-cover"
+                            fill
+                            unoptimized
+                            className="object-cover"
                           />
                           <span className="absolute bottom-0 inset-x-0 bg-brand-950/80 text-[8px] text-white font-bold text-center py-0.5 uppercase truncate">
                             {item.category || `Photo ${idx + 1}`}

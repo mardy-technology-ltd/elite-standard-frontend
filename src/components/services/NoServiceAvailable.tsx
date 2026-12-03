@@ -90,7 +90,7 @@ export default function NoServiceAvailable({
           {message || (
             <>
               Technical specifications and BOQ packages for{" "}
-              <strong className="font-bold text-brand-900">"{displayName}"</strong>{" "}
+              <strong className="font-bold text-brand-900">&quot;{displayName}&quot;</strong>{" "}
               have not been published yet or are currently under engineering review. No hardcoded or dummy specifications are displayed.
             </>
           )}

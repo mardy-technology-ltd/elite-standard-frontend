@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import {
   FaPlus,
@@ -130,7 +130,7 @@ export default function AdminProductsPage() {
     "plumbing",
   ];
 
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
     try {
       const url = new URL("/api/admin/products", window.location.origin);
       if (selectedCategory !== "all") url.searchParams.set("category", selectedCategory);
@@ -146,11 +146,11 @@ export default function AdminProductsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedCategory, search]);
 
   useEffect(() => {
     fetchProducts();
-  }, [selectedCategory, search]);
+  }, [fetchProducts]);
 
   const openAddModal = () => {
     setEditingProduct(null);
@@ -861,7 +861,7 @@ export default function AdminProductsPage() {
                         Current Image Gallery ({formData.galleryImages.length})
                       </label>
                       <span className="text-[11px] text-slate-400">
-                        Click "Set as Cover" to choose the thumbnail shown on the website
+                        Click &quot;Set as Cover&quot; to choose the thumbnail shown on the website
                       </span>
                     </div>
 

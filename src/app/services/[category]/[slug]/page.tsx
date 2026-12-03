@@ -275,6 +275,11 @@ async function getService(slug: string, category?: string): Promise<ServiceItem 
           fullDescription: primary.fullDescription,
           icon: primary.icon,
           bannerImage: primary.bannerImage || "/images/company-info.png",
+          gallery:
+            customGallery ||
+            (Array.isArray((primary?.sectors as any)?.gallery)
+              ? (primary?.sectors as any).gallery
+              : undefined),
           problems: primary.problems && primary.problems.length > 0 ? primary.problems : [],
           solutions: primary.solutions && primary.solutions.length > 0 ? primary.solutions : [],
           scopeOfWork: primary.scopeOfWork && primary.scopeOfWork.length > 0 ? primary.scopeOfWork : [],

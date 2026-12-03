@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -222,7 +222,7 @@ export default function AdminServicesPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch Services
-  const fetchServices = async () => {
+  const fetchServices = useCallback(async () => {
     setLoading(true);
     try {
       let url = "/api/admin/services";
@@ -241,14 +241,14 @@ export default function AdminServicesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedCategory, search]);
 
   useEffect(() => {
     fetchServices();
-  }, [selectedCategory, search]);
+  }, [fetchServices]);
 
   // Open Create Screen (Separate Screen, Not Pop-Up)
-  const handleOpenCreate = () => {
+  const handleOpenCreate = useCallback(() => {
     setEditingService(null);
     const defaultSub = MEP_SUB_CATEGORIES.mechanical[0];
     setFormData({
@@ -285,10 +285,10 @@ export default function AdminServicesPage() {
       window.history.pushState(null, "", "/admin/services?action=create");
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  }, [services.length]);
 
   // Open Edit Screen (Separate Screen, Not Pop-Up)
-  const handleOpenEdit = (s: Service) => {
+  const handleOpenEdit = useCallback((s: Service) => {
     setEditingService(s);
     const cat = s.category || "mechanical";
     const matchedSub = (MEP_SUB_CATEGORIES[cat] || []).find(
@@ -319,17 +319,17 @@ export default function AdminServicesPage() {
       window.history.pushState(null, "", `/admin/services?action=edit&id=${s.id}`);
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  }, []);
 
   // Back to Services List Screen
-  const handleBackToList = () => {
+  const handleBackToList = useCallback(() => {
     setViewMode("list");
     setEditingService(null);
     if (typeof window !== "undefined") {
       window.history.pushState(null, "", "/admin/services");
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  }, []);
 
   // Handle URL params on initial load and route changes
   useEffect(() => {
@@ -346,7 +346,7 @@ export default function AdminServicesPage() {
         }
       }
     }
-  }, [services]);
+  }, [services, viewMode, editingService?.id, handleOpenCreate, handleOpenEdit]);
 
   // Handle browser back/forward buttons
   useEffect(() => {
@@ -369,7 +369,7 @@ export default function AdminServicesPage() {
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [services]);
+  }, [services, handleOpenCreate, handleOpenEdit, handleBackToList]);
 
   // Upload file from computer
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

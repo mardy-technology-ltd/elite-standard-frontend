@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -126,7 +126,7 @@ export default function AdminNewsletterPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   // Fetch Bulletins
-  const fetchBulletins = async () => {
+  const fetchBulletins = useCallback(async () => {
     try {
       setLoadingBulletins(true);
       const url = new URL("/api/admin/bulletins", window.location.origin);
@@ -144,10 +144,10 @@ export default function AdminNewsletterPage() {
     } finally {
       setLoadingBulletins(false);
     }
-  };
+  }, [bulletinCategory, bulletinStatus, bulletinSearch]);
 
   // Fetch Subscribers
-  const fetchSubscribers = async () => {
+  const fetchSubscribers = useCallback(async () => {
     try {
       setLoadingSubs(true);
       const url = new URL("/api/admin/newsletter", window.location.origin);
@@ -166,20 +166,15 @@ export default function AdminNewsletterPage() {
     } finally {
       setLoadingSubs(false);
     }
-  };
-
-  useEffect(() => {
-    fetchBulletins();
-    fetchSubscribers();
-  }, []);
-
-  useEffect(() => {
-    fetchBulletins();
-  }, [bulletinCategory, bulletinStatus, bulletinSearch]);
-
-  useEffect(() => {
-    fetchSubscribers();
   }, [statusFilter, interestFilter, search]);
+
+  useEffect(() => {
+    fetchBulletins();
+  }, [fetchBulletins]);
+
+  useEffect(() => {
+    fetchSubscribers();
+  }, [fetchSubscribers]);
 
   // Handlers
   const handleOpenCreate = () => {

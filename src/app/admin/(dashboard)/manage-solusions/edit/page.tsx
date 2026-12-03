@@ -379,9 +379,44 @@ function EditSubServiceContent() {
 
   if (loading) {
     return (
-      <div className="py-20 text-center text-slate-400 text-sm font-sans flex items-center justify-center gap-2">
-        <FaCogs className="animate-spin text-blue-500 text-lg" />
-        <span>Loading Sub-Service configuration...</span>
+      <div className="w-full pb-20 font-sans space-y-6 animate-pulse">
+        <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-slate-800" />
+            <div className="space-y-2">
+              <div className="h-5 w-48 rounded bg-slate-800" />
+              <div className="h-3 w-72 rounded bg-slate-800/70" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-20 rounded-xl bg-slate-800" />
+            <div className="h-9 w-28 rounded-xl bg-blue-600/30" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8 space-y-6">
+            <div className="h-64 rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
+              <div className="h-5 w-40 rounded bg-slate-800" />
+              <div className="h-10 w-full rounded-xl bg-slate-950" />
+              <div className="h-24 w-full rounded-xl bg-slate-950" />
+            </div>
+            <div className="h-56 rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
+              <div className="h-5 w-44 rounded bg-slate-800" />
+              <div className="grid grid-cols-2 gap-3">
+                <div className="h-12 rounded-xl bg-slate-950" />
+                <div className="h-12 rounded-xl bg-slate-950" />
+                <div className="h-12 rounded-xl bg-slate-950" />
+                <div className="h-12 rounded-xl bg-slate-950" />
+              </div>
+            </div>
+          </div>
+          <div className="lg:col-span-4 space-y-6">
+            <div className="h-72 rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
+              <div className="h-5 w-36 rounded bg-slate-800" />
+              <div className="h-44 w-full rounded-xl bg-slate-950" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -626,7 +661,7 @@ function EditSubServiceContent() {
             </div>
 
             <p className="text-xs text-slate-400 leading-relaxed">
-              This text is displayed inside the dedicated white card with the gold vertical accent line under the "Engineering Overview" section on the Sub-Service details page.
+              This text is displayed inside the dedicated white card with the gold vertical accent line under the &quot;Engineering Overview&quot; section on the Sub-Service details page.
             </p>
 
             <div>
@@ -819,7 +854,7 @@ function EditSubServiceContent() {
             </div>
 
             <p className="text-xs text-slate-400 leading-relaxed">
-              These appear in the accordion section ("Technical Clarifications & Project Execution") on the Sub-Service page.
+              These appear in the accordion section (&quot;Technical Clarifications &amp; Project Execution&quot;) on the Sub-Service page.
             </p>
 
             {/* List of FAQs */}
@@ -917,7 +952,7 @@ function EditSubServiceContent() {
             </div>
 
             <p className="text-xs text-slate-400 leading-relaxed">
-              These appear in the 2-column card ("Challenges & Engineered Solutions") on the Sub-Service page.
+              These appear in the 2-column card (&quot;Challenges &amp; Engineered Solutions&quot;) on the Sub-Service page.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">

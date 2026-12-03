@@ -69,6 +69,17 @@ export async function PUT(
       },
     });
 
+    if (Array.isArray(data.gallery)) {
+      const cleanKey = slug.replace('-systems', '');
+      try {
+        await prisma.siteSetting.upsert({
+          where: { key: `category_slider_${cleanKey}` },
+          update: { value: JSON.stringify(data.gallery) },
+          create: { key: `category_slider_${cleanKey}`, value: JSON.stringify(data.gallery) },
+        });
+      } catch {}
+    }
+
     return NextResponse.json({ success: true, service: updated });
   } catch (error: any) {
     console.error('Update service error:', error);

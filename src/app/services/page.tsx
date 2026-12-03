@@ -101,7 +101,7 @@ function ServicesOverviewContent() {
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center gap-4">
           <div className="flex items-center gap-2 text-xs text-amber-400 font-semibold bg-brand-900/80 px-3 py-1 rounded-md border border-brand-800">
             <FaShieldAlt className="text-accent text-xs" />
-            <span>Signature "3-6-9 Law" Framework Services</span>
+            <span>Signature &quot;3-6-9 Law&quot; Framework Services</span>
           </div>
 
           <h1 className="font-heading text-4xl sm:text-5xl font-extrabold tracking-tight text-white">

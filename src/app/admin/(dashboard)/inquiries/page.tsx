@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   FaEnvelopeOpenText,
   FaPhoneAlt,
@@ -35,7 +35,7 @@ export default function AdminInquiriesPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [activeInquiry, setActiveInquiry] = useState<Inquiry | null>(null);
 
-  const fetchInquiries = async () => {
+  const fetchInquiries = useCallback(async () => {
     try {
       const url = new URL("/api/admin/inquiries", window.location.origin);
       if (selectedStatus !== "ALL") url.searchParams.set("status", selectedStatus);
@@ -50,11 +50,11 @@ export default function AdminInquiriesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedStatus]);
 
   useEffect(() => {
     fetchInquiries();
-  }, [selectedStatus]);
+  }, [fetchInquiries]);
 
   const handleStatusChange = async (id: string, newStatus: string) => {
     setUpdatingId(id);
@@ -200,7 +200,7 @@ export default function AdminInquiriesPage() {
                       </div>
                       {inq.message && (
                         <p className="text-slate-400 text-[11px] line-clamp-2 mt-1 italic">
-                          "{inq.message}"
+                          &quot;{inq.message}&quot;
                         </p>
                       )}
                     </td>

@@ -54,7 +54,11 @@ export async function GET(req: Request) {
           : s.subServices,
       }));
 
-    return NextResponse.json({ success: true, services: activeServices });
+    return NextResponse.json({
+      success: true,
+      services: activeServices,
+      disabledSlugs: Array.from(disabledSet),
+    });
   } catch (error: any) {
     console.error('Public services fetch error:', error);
     return NextResponse.json({ success: false, services: [], error: 'Failed to fetch services' }, { status: 500 });

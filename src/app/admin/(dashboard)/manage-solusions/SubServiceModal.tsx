@@ -459,10 +459,10 @@ export default function SubServiceModal({
                 <label className="font-bold text-slate-200 block">Primary Thumbnail / Hero Image</label>
                 <div className="flex flex-wrap gap-2">
                   <input
-                    type="url"
+                    type="text"
                     value={bannerImage}
                     onChange={(e) => setBannerImage(e.target.value)}
-                    placeholder="https://images.unsplash.com/..."
+                    placeholder="https://images.unsplash.com/... or /uploads/..."
                     className="flex-1 min-w-[220px] bg-[#0B1221] border border-white/[0.08] rounded-xl px-3.5 py-2 text-xs text-white focus:border-blue-500 focus:outline-none"
                   />
                   <input
@@ -520,7 +520,7 @@ export default function SubServiceModal({
 
                 <div className="flex gap-2">
                   <input
-                    type="url"
+                    type="text"
                     value={newSlideUrl}
                     onChange={(e) => setNewSlideUrl(e.target.value)}
                     placeholder="Or paste slide image URL and click Add..."

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -309,12 +309,12 @@ export default function AdminCareersPage() {
   });
 
   // Fetch Positions
-  const fetchPositions = async () => {
+  const fetchPositions = useCallback(async () => {
     setLoadingPositions(true);
     try {
       let url = "/api/admin/careers";
       const params = new URLSearchParams();
-            if (selectedStatus !== "all") params.append("status", selectedStatus);
+      if (selectedStatus !== "all") params.append("status", selectedStatus);
       if (search) params.append("search", search);
       if (params.toString()) url += `?${params.toString()}`;
 
@@ -328,10 +328,10 @@ export default function AdminCareersPage() {
     } finally {
       setLoadingPositions(false);
     }
-  };
+  }, [selectedStatus, search]);
 
   // Fetch Applications
-  const fetchApplications = async () => {
+  const fetchApplications = useCallback(async () => {
     setLoadingApplications(true);
     try {
       let url = "/api/admin/careers/applications";
@@ -351,15 +351,15 @@ export default function AdminCareersPage() {
     } finally {
       setLoadingApplications(false);
     }
-  };
+  }, [appJobFilter, appStatusFilter, appSearch]);
 
   useEffect(() => {
     fetchPositions();
-  }, [selectedStatus, search]);
+  }, [fetchPositions]);
 
   useEffect(() => {
     fetchApplications();
-  }, [appJobFilter, appStatusFilter, appSearch]);
+  }, [fetchApplications]);
 
   const handleOpenCreate = () => {
     setEditingPosition(null);

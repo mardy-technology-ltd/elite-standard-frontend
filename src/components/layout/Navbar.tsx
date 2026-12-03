@@ -304,16 +304,26 @@ export default function Navbar() {
     fetch("/api/services", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
-        if (data.services && Array.isArray(data.services) && data.services.length > 0) {
+        if (Array.isArray(data.services)) {
+          const disabledSet = new Set<string>(
+            Array.isArray(data.disabledSlugs)
+              ? data.disabledSlugs.map((slug: string) => String(slug).toLowerCase())
+              : []
+          );
+
           const updated = mepPillars.map((p) => {
             const pillarServices = data.services.filter(
               (s: any) => s.category?.toLowerCase() === p.id.toLowerCase()
             );
 
-            const mergedCategories: ServiceCategory[] = [...p.categories];
+            const mergedCategories: ServiceCategory[] = p.categories.filter(
+              (c) => !disabledSet.has((c.slug || "").toLowerCase())
+            );
 
             pillarServices.forEach((s: any) => {
-              // 1. Check if `s` is explicitly updating the flagship header itself
+              const isStandaloneSub = Boolean(s.code && s.code.toUpperCase().startsWith("ESL-MEP-"));
+
+              // 1. Check if `s` is updating an existing flagship/core category
               const exactIdx = mergedCategories.findIndex(
                 (c) =>
                   (c.code && s.code && c.code.toLowerCase() === s.code.toLowerCase()) ||
@@ -321,40 +331,55 @@ export default function Navbar() {
                   (c.title && s.title && c.title.toLowerCase() === s.title.toLowerCase())
               );
 
-              // 2. Or check which of the 3 core flagships this service belongs under
-              const parentIdx =
-                exactIdx >= 0
-                  ? exactIdx
-                  : mergedCategories.findIndex(
-                      (c) =>
-                        (s.code && c.code && s.code.toUpperCase().includes(c.code.toUpperCase())) ||
-                        (s.slug && c.code && s.slug.toLowerCase().includes(c.code.toLowerCase())) ||
-                        (s.slug && c.slug && s.slug.toLowerCase().includes(c.slug.toLowerCase()))
-                    );
-
-              if (
-                exactIdx >= 0 &&
-                (s.title?.toLowerCase() === mergedCategories[exactIdx].title.toLowerCase() ||
-                  s.code?.toUpperCase() === mergedCategories[exactIdx].code.toUpperCase())
-              ) {
-                // Direct update to the flagship category itself
-                mergedCategories[exactIdx] = {
-                  ...mergedCategories[exactIdx],
-                  title: s.title || mergedCategories[exactIdx].title,
-                  shortDesc: s.shortDescription || s.subtitle || mergedCategories[exactIdx].shortDesc,
-                  icon: s.icon ? getNavIcon(s.icon) : mergedCategories[exactIdx].icon,
-                  subServices:
-                    Array.isArray(s.subServices) && s.subServices.length > 0
+              if (!isStandaloneSub) {
+                if (exactIdx >= 0) {
+                  // Direct update to an existing core service category
+                  mergedCategories[exactIdx] = {
+                    ...mergedCategories[exactIdx],
+                    slug: s.slug || mergedCategories[exactIdx].slug,
+                    code: s.code || mergedCategories[exactIdx].code,
+                    title: s.title || mergedCategories[exactIdx].title,
+                    shortDesc: s.shortDescription || s.subtitle || mergedCategories[exactIdx].shortDesc,
+                    icon: s.icon ? getNavIcon(s.icon) : mergedCategories[exactIdx].icon,
+                    subServices:
+                      Array.isArray(s.subServices) && s.subServices.length > 0
+                        ? s.subServices.map((sub: any) => ({
+                            title: sub.title,
+                            desc: sub.shortDesc || "",
+                            href: `/services/${p.id}/${s.slug || mergedCategories[exactIdx].slug}`,
+                          }))
+                        : mergedCategories[exactIdx].subServices,
+                  };
+                } else {
+                  // New custom Core Service (e.g. CDSP) created via Admin -> add to dropdown!
+                  mergedCategories.push({
+                    id: s.id || s.slug,
+                    slug: s.slug,
+                    code: (s.code || s.slug || "MEP").toUpperCase(),
+                    title: s.title,
+                    shortDesc: s.shortDescription || s.subtitle || "",
+                    icon: getNavIcon(s.icon),
+                    subServices: Array.isArray(s.subServices)
                       ? s.subServices.map((sub: any) => ({
                           title: sub.title,
-                          desc: sub.shortDesc,
-                          href: `/services/${s.slug}#${sub.slug || ""}`,
+                          desc: sub.shortDesc || "",
+                          href: `/services/${p.id}/${s.slug}`,
                         }))
-                      : mergedCategories[exactIdx].subServices,
-                };
-              } else if (parentIdx >= 0) {
-                // It is a specialized service under this flagship (e.g. "VRF/VRV Multi-Split Systems" under HVAC)
-                // Attach it inside the parent flagship's subServices list (never as a 4th sibling card)
+                      : [],
+                  });
+                }
+                return;
+              }
+
+              // 2. Standalone sub-service row (ESL-MEP-*): attach under its parent core's subServices
+              const parentIdx = mergedCategories.findIndex(
+                (c) =>
+                  (s.code && c.code && s.code.toUpperCase().includes(c.code.toUpperCase())) ||
+                  (s.slug && c.code && s.slug.toLowerCase().includes(c.code.toLowerCase())) ||
+                  (s.slug && c.slug && s.slug.toLowerCase().includes(c.slug.toLowerCase()))
+              );
+
+              if (parentIdx >= 0) {
                 const parentCat = mergedCategories[parentIdx];
                 const existingSubIdx = parentCat.subServices.findIndex(
                   (sub) =>
@@ -365,7 +390,7 @@ export default function Navbar() {
                 const subEntry = {
                   title: s.title,
                   desc: s.shortDescription || s.subtitle || "",
-                  href: `/services/${parentCat.slug}#${s.slug}`,
+                  href: `/services/${p.id}/${parentCat.slug}`,
                 };
 
                 const updatedSubs = [...parentCat.subServices];
@@ -380,7 +405,6 @@ export default function Navbar() {
                   subServices: updatedSubs,
                 };
               }
-              // Strictly ensure no 4th card is ever added to the column
             });
 
             return {
@@ -606,11 +630,14 @@ export default function Navbar() {
                                         animate={{ height: "auto", opacity: 1 }}
                                         exit={{ height: 0, opacity: 0 }}
                                         transition={{ duration: 0.22, ease: "easeInOut" }}
-                                        className="overflow-hidden bg-slate-100/70 p-2.5 flex flex-col gap-1.5 border-t border-slate-200/80"
+                                        className="overflow-y-auto max-h-[320px] bg-slate-100/70 p-2.5 flex flex-col gap-1.5 border-t border-slate-200/80"
                                       >
                                         <div className="px-1.5 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
                                           <span>Core Flagship Disciplines</span>
-                                          <span className="text-[9px] text-accent font-mono font-bold">3 SPECIALTIES</span>
+                                          <span className="text-[9px] text-accent font-mono font-bold">
+                                            {pillar.categories.length}{" "}
+                                            {pillar.categories.length === 1 ? "SPECIALTY" : "SPECIALTIES"}
+                                          </span>
                                         </div>
 
                                         {pillar.categories.map((cat) => (
@@ -816,7 +843,7 @@ export default function Navbar() {
                             <span className="flex items-center gap-2">
                               <span>{item.label}</span>
                               <span className="px-2 py-0.5 rounded bg-accent/20 text-brand-950 text-[10px] font-extrabold">
-                                9 Categories
+                                {pillars.reduce((sum, p) => sum + p.categories.length, 0)} Categories
                               </span>
                             </span>
                             <FaChevronDown

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FaStar,
@@ -116,10 +117,10 @@ export default function TestimonialsAndPartners({
   // Maximum starting index based on visible items (showing 3 cards on desktop)
   const totalSlides = testimonials.length;
 
-  const nextSlide = () => {
+  const nextSlide = useCallback(() => {
     setDirection(1);
     setCurrentIndex((prevIndex) => (prevIndex + 1) % totalSlides);
-  };
+  }, [totalSlides]);
 
   const prevSlide = () => {
     setDirection(-1);
@@ -133,7 +134,7 @@ export default function TestimonialsAndPartners({
       nextSlide();
     }, 5000);
     return () => clearInterval(interval);
-  }, [isPaused, currentIndex]);
+  }, [isPaused, currentIndex, nextSlide]);
 
   // Compute 3 items to show starting from currentIndex
   const visibleTestimonials = [
@@ -292,10 +293,12 @@ export default function TestimonialsAndPartners({
                 >
                   <div className="w-full h-14 relative flex items-center justify-center mb-2 px-1">
                     {client.logo ? (
-                      <img
+                      <Image
                         src={client.logo}
                         alt={client.name}
-                        className="max-h-full max-w-full object-contain transition-all duration-300 group-hover:scale-110 drop-shadow-sm group-hover:drop-shadow-md"
+                        fill
+                        unoptimized
+                        className="object-contain p-1 transition-all duration-300 group-hover:scale-110 drop-shadow-sm group-hover:drop-shadow-md"
                       />
                     ) : (
                       <span className="font-heading font-black text-sm text-brand-950 uppercase tracking-wider">
@@ -333,10 +336,12 @@ export default function TestimonialsAndPartners({
               >
                 {partner.logo ? (
                   <div className="w-full h-10 relative mb-1.5">
-                    <img
+                    <Image
                       src={partner.logo}
                       alt={partner.name}
-                      className="w-full h-full object-contain filter brightness-90 group-hover:brightness-100 transition-all"
+                      fill
+                      unoptimized
+                      className="object-contain filter brightness-90 group-hover:brightness-100 transition-all"
                     />
                   </div>
                 ) : (
