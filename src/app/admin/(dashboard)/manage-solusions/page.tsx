@@ -630,6 +630,15 @@ function ManageSolutionsDashboard() {
   };
 
   // Counts for top 4 pillar summary tabs
+  const coreCounts = useMemo(() => {
+    return {
+      all: coreServices.length,
+      mechanical: coreServices.filter((c) => c.category === "mechanical").length,
+      electrical: coreServices.filter((c) => c.category === "electrical").length,
+      plumbing: coreServices.filter((c) => c.category === "plumbing").length,
+    };
+  }, [coreServices]);
+
   const counts = useMemo(() => {
     return {
       all: subServiceCards.length,
@@ -1112,15 +1121,18 @@ function ManageSolutionsDashboard() {
             <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center text-lg border border-blue-500/25">
               <FaLayerGroup />
             </div>
-            <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
-              {loading ? <span className="inline-block h-3 w-4 rounded bg-blue-400/40 animate-pulse align-middle" /> : counts.all}
+            <span
+              title="Total Core Services"
+              className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30"
+            >
+              {loading ? <span className="inline-block h-3 w-4 rounded bg-blue-400/40 animate-pulse align-middle" /> : coreCounts.all}
             </span>
           </div>
           <h3 className="font-heading text-sm font-bold text-white group-hover:text-blue-400 transition-colors">
             All MEP Solutions
           </h3>
           <p className="text-[11px] text-slate-400 mt-0.5">
-            {loading ? "Syncing core services..." : `${coreServices.length} Core Services total`}
+            {loading ? "Syncing core services..." : `${coreCounts.all} Core Services • ${counts.all} Sub-Services`}
           </p>
           {activePillar === "all" && (
             <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-amber-400 to-cyan-400" />
@@ -1140,14 +1152,22 @@ function ManageSolutionsDashboard() {
             <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center text-lg border border-blue-500/25">
               <FaSnowflake />
             </div>
-            <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
-              {loading ? <span className="inline-block h-3 w-4 rounded bg-blue-400/40 animate-pulse align-middle" /> : counts.mechanical}
+            <span
+              title="Mechanical Core Services"
+              className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30"
+            >
+              {loading ? <span className="inline-block h-3 w-4 rounded bg-blue-400/40 animate-pulse align-middle" /> : coreCounts.mechanical}
             </span>
           </div>
           <h3 className="font-heading text-sm font-bold text-white group-hover:text-blue-400 transition-colors">
             Mechanical Solutions
           </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">HVAC, Fire Safety & Gas Distribution</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            HVAC, Fire Safety &amp; Gas Distribution
+            {!loading && (
+              <span className="text-blue-400/90 font-semibold"> • {counts.mechanical} Sub-Services</span>
+            )}
+          </p>
           {activePillar === "mechanical" && <div className="absolute bottom-0 left-0 right-0 h-1 bg-blue-500" />}
         </button>
 
@@ -1164,14 +1184,22 @@ function ManageSolutionsDashboard() {
             <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-lg border border-amber-500/25">
               <FaBolt />
             </div>
-            <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-              {loading ? <span className="inline-block h-3 w-4 rounded bg-amber-400/40 animate-pulse align-middle" /> : counts.electrical}
+            <span
+              title="Electrical Core Services"
+              className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30"
+            >
+              {loading ? <span className="inline-block h-3 w-4 rounded bg-amber-400/40 animate-pulse align-middle" /> : coreCounts.electrical}
             </span>
           </div>
           <h3 className="font-heading text-sm font-bold text-white group-hover:text-amber-400 transition-colors">
             Electrical Solutions
           </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">PDCP, Substations, Lighting & BMS</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            PDCP, Substations, Lighting &amp; BMS
+            {!loading && (
+              <span className="text-amber-400/90 font-semibold"> • {counts.electrical} Sub-Services</span>
+            )}
+          </p>
           {activePillar === "electrical" && <div className="absolute bottom-0 left-0 right-0 h-1 bg-amber-500" />}
         </button>
 
@@ -1188,14 +1216,22 @@ function ManageSolutionsDashboard() {
             <div className="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-lg border border-cyan-500/25">
               <FaWater />
             </div>
-            <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-              {loading ? <span className="inline-block h-3 w-4 rounded bg-cyan-400/40 animate-pulse align-middle" /> : counts.plumbing}
+            <span
+              title="Plumbing Core Services"
+              className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
+            >
+              {loading ? <span className="inline-block h-3 w-4 rounded bg-cyan-400/40 animate-pulse align-middle" /> : coreCounts.plumbing}
             </span>
           </div>
           <h3 className="font-heading text-sm font-bold text-white group-hover:text-cyan-400 transition-colors">
             Plumbing Solutions
           </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">Water Supply, Treatment & Solar</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            Water Supply, Treatment &amp; Solar
+            {!loading && (
+              <span className="text-cyan-400/90 font-semibold"> • {counts.plumbing} Sub-Services</span>
+            )}
+          </p>
           {activePillar === "plumbing" && <div className="absolute bottom-0 left-0 right-0 h-1 bg-cyan-500" />}
         </button>
       </div>
