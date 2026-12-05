@@ -1,4 +1,6 @@
-import SubServiceDetailPage, { generateMetadata } from "@/app/services/[category]/[slug]/[subSlug]/page";
+import SubServiceDetailPage, {
+  generateMetadata as generateSubServiceMetadata,
+} from "@/app/services/[category]/[slug]/[subSlug]/page";
 
 export const revalidate = 60;
 
@@ -10,8 +12,8 @@ interface SolusionFullPageProps {
   };
 }
 
-export async function generateMetadataForSolusionFull({ params }: SolusionFullPageProps) {
-  return generateMetadata({
+export async function generateMetadata({ params }: SolusionFullPageProps) {
+  return generateSubServiceMetadata({
     params: {
       category: params.category,
       slug: params.slug,
@@ -19,8 +21,6 @@ export async function generateMetadataForSolusionFull({ params }: SolusionFullPa
     },
   });
 }
-
-export { generateMetadataForSolusionFull as generateMetadata };
 
 export default async function SolusionFullPage({ params }: SolusionFullPageProps) {
   return (
