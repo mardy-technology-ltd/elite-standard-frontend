@@ -111,7 +111,7 @@ async function getService(slug: string, category?: string): Promise<ServiceItem 
       const primary = dbService || relatedDbServices[0];
       const domainOverview = FLAGSHIP_DOMAINS_OVERVIEW[cleanKey];
 
-      // 1. Start with the core mock subServices defined for this flagship (e.g. 3 cards for PDCP)
+      // 1. Start with the core mock subServices defined for this flagship ONLY if DB doesn't already manage subServices
       const mockFallback = servicesData.find(
         (s) =>
           s.slug?.toLowerCase() === slugLower ||
@@ -120,22 +120,34 @@ async function getService(slug: string, category?: string): Promise<ServiceItem 
       );
 
       const combinedSubServices: any[] = [];
-      if (mockFallback && Array.isArray(mockFallback.subServices)) {
-        combinedSubServices.push(...mockFallback.subServices);
-      }
+      const dbHasSubServices = Boolean(dbService && Array.isArray(dbService.subServices));
 
-      // If primary service in DB has explicit subServices, merge them
-      if (primary && Array.isArray(primary.subServices)) {
-        primary.subServices.forEach((sub: any) => {
-          const idx = combinedSubServices.findIndex(
+      if (dbHasSubServices) {
+        // Use DB subServices as the authoritative list so deleted/removed mock items don't reappear
+        (dbService!.subServices as any[]).forEach((sub: any) => {
+          const mockMatch = mockFallback?.subServices?.find(
             (c) => c.slug === sub.slug || c.title?.toLowerCase() === sub.title?.toLowerCase()
           );
-          if (idx >= 0) {
-            combinedSubServices[idx] = { ...combinedSubServices[idx], ...sub };
-          } else {
-            combinedSubServices.push(sub);
-          }
+          combinedSubServices.push(mockMatch ? { ...mockMatch, ...sub } : sub);
         });
+      } else {
+        if (mockFallback && Array.isArray(mockFallback.subServices)) {
+          combinedSubServices.push(...mockFallback.subServices);
+        }
+
+        // If primary service in DB has explicit subServices, merge them
+        if (primary && Array.isArray(primary.subServices)) {
+          primary.subServices.forEach((sub: any) => {
+            const idx = combinedSubServices.findIndex(
+              (c) => c.slug === sub.slug || c.title?.toLowerCase() === sub.title?.toLowerCase()
+            );
+            if (idx >= 0) {
+              combinedSubServices[idx] = { ...combinedSubServices[idx], ...sub };
+            } else {
+              combinedSubServices.push(sub);
+            }
+          });
+        }
       }
 
       // 2. Attach any standalone DB services belonging to this flagship code

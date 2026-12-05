@@ -112,6 +112,9 @@ async function getSubServiceData(parentSlug: string, subSlug: string, category?:
         (s) => s.slug === subSlug || s.id === subSlug
       );
       if (foundSub) {
+        if (foundSub.status === "DRAFT") {
+          return null;
+        }
         // Also check if there is a standalone record for this subservice that holds specific faqs / sliderImages
         const standaloneSub = await prisma.service.findFirst({
           where: {
@@ -190,9 +193,12 @@ async function getSubServiceData(parentSlug: string, subSlug: string, category?:
 
         return { service: parentItem, sub: enhancedSub };
       }
+
+      // Parent exists in DB and manages its own subServices list: do not resurrect deleted mock subServices
+      return null;
     }
 
-    // 3. Fallback to mockData.ts (servicesData)
+    // 3. Fallback to mockData.ts (servicesData) only when parent isn't in DB
     const cleanParentKey = parentSlug.toLowerCase().trim().replace("-systems", "");
     const mockParent = servicesData.find(
       (s) =>
