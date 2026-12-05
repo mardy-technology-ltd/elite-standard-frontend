@@ -73,6 +73,9 @@ async function getSubServiceData(parentSlug: string, subSlug: string, category?:
         features: Array.isArray(dbSubService.scopeOfWork) ? (dbSubService.scopeOfWork as string[]) : [],
         image: dbSubService.bannerImage || parentFlagship?.bannerImage || "/images/company-info.png",
         sliderImages,
+        sliderSlides: Array.isArray((dbSubService.sectors as any)?.sliderSlides)
+          ? (dbSubService.sectors as any).sliderSlides
+          : undefined,
       };
 
       const parentItem: ServiceItem = {
@@ -182,10 +185,20 @@ async function getSubServiceData(parentSlug: string, subSlug: string, category?:
           ? (standaloneSub.subServices as any[])[0].sliderImages
           : (Array.isArray(foundSub.sliderImages) ? foundSub.sliderImages : (foundSub.image ? [foundSub.image] : []));
 
+        const effectiveSliderSlides =
+          standaloneSub && Array.isArray((standaloneSub.sectors as any)?.sliderSlides)
+            ? (standaloneSub.sectors as any).sliderSlides
+            : Array.isArray((foundSub.sectors as any)?.sliderSlides)
+            ? (foundSub.sectors as any).sliderSlides
+            : Array.isArray(foundSub.sliderSlides)
+            ? foundSub.sliderSlides
+            : undefined;
+
         const enhancedSub: SubServiceDetail = {
           ...foundSub,
           features: effectiveFeatures,
           sliderImages: effectiveSlider,
+          sliderSlides: effectiveSliderSlides,
           image: standaloneSub?.bannerImage || foundSub.image,
           shortDesc: standaloneSub?.shortDescription || foundSub.shortDesc,
           fullDesc: standaloneSub?.fullDescription || foundSub.fullDesc,

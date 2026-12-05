@@ -14,6 +14,12 @@ export interface SubServiceDetail {
   features: string[];
   image: string;
   sliderImages?: string[];
+  sliderSlides?: Array<{
+    image: string;
+    badge?: string;
+    title?: string;
+    caption?: string;
+  }>;
   packages?: PackageItem[];
 }
 

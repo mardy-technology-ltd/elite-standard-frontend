@@ -55,6 +55,7 @@ type QuoteFormValues = z.infer<typeof quoteSchema>;
 // Slide item interface
 interface SubServiceSlide {
   image: string;
+  badge?: string;
   title: string;
   caption: string;
 }
@@ -182,14 +183,25 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
     },
   ];
 
-  // Build slides list: custom sliderImages > fallback defaults > single image
+  // Build slides list: custom sliderImages (+ optional custom captions/titles) > fallback defaults > single image
   const slides: SubServiceSlide[] = React.useMemo(() => {
+    const customSlideMeta = Array.isArray(sub.sliderSlides)
+      ? sub.sliderSlides
+      : Array.isArray((sub as any)?.sectors?.sliderSlides)
+      ? (sub as any).sectors.sliderSlides
+      : [];
+
     if (Array.isArray(sub.sliderImages) && sub.sliderImages.length > 0) {
-      return sub.sliderImages.map((imgUrl, i) => ({
-        image: imgUrl,
-        title: `${sub.title} • Technical View #${i + 1}`,
-        caption: `Certified engineering implementation for ${sub.title}`,
-      }));
+      return sub.sliderImages.map((imgUrl, i) => {
+        const meta =
+          customSlideMeta.find((m: any) => m?.image === imgUrl) || customSlideMeta[i] || {};
+        return {
+          image: imgUrl,
+          badge: meta.badge?.trim() || "Verified Blueprint",
+          title: meta.title?.trim() || `${sub.title} • Technical View #${i + 1}`,
+          caption: meta.caption?.trim() || `Certified engineering implementation for ${sub.title}`,
+        };
+      });
     }
 
     const defaultList = DEFAULT_SUB_SLIDES[sub.slug] || DEFAULT_SUB_SLIDES[sub.id];
@@ -452,7 +464,7 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
               <div className="max-w-3xl bg-slate-950/85 backdrop-blur-md px-5 py-3.5 rounded-2xl border border-white/10 shadow-2xl">
                 <div className="flex items-center gap-2 mb-1">
                   <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-400 text-slate-950">
-                    Verified Blueprint
+                    {currentSlide.badge || "Verified Blueprint"}
                   </span>
                   <span className="text-[11px] font-medium text-slate-400">
                     {service.title}
