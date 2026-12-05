@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import {
   FaTimes,
@@ -16,7 +16,9 @@ import {
   FaPlus,
   FaArrowUp,
   FaArrowDown,
+  FaHandshake,
 } from "react-icons/fa";
+import BrandLogosEditor, { prefetchBrandPartners } from "@/components/admin/BrandLogosEditor";
 
 export interface NestedSubServiceDraft {
   id: string;
@@ -32,6 +34,8 @@ export interface NestedSubServiceDraft {
   solutions?: string[];
   faqs?: Array<{ question: string; answer: string }>;
   compliance?: string[];
+  brandPartnerIds?: string[];
+  sectors?: any;
 }
 
 export interface SectorDetailDraft {
@@ -60,6 +64,7 @@ export interface CoreServiceModalData {
   icon: string;
   bannerImage: string;
   gallery?: CoreGallerySlide[];
+  brandPartnerIds?: string[];
   compliance: string[];
   problems: string[];
   solutions: string[];
@@ -71,6 +76,7 @@ export interface CoreServiceModalData {
     commercial: SectorDetailDraft;
     industrial: SectorDetailDraft;
     gallery?: CoreGallerySlide[];
+    brandPartnerIds?: string[];
   };
 }
 
@@ -106,7 +112,11 @@ export default function CoreServiceModal({
   onSuccess,
 }: CoreServiceModalProps) {
   const isEditing = Boolean(initialData?.id && initialData?.isDbBacked);
-  const [activeTab, setActiveTab] = useState<"basic" | "slider" | "engineering" | "faqs_sectors">("basic");
+  const [activeTab, setActiveTab] = useState<"basic" | "slider" | "engineering" | "faqs_sectors" | "brands">("basic");
+
+  useEffect(() => {
+    prefetchBrandPartners();
+  }, []);
   const [saving, setSaving] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [uploadingSlideIdx, setUploadingSlideIdx] = useState<number | "bulk" | null>(null);
@@ -173,6 +183,16 @@ export default function CoreServiceModal({
     }));
   })();
   const [gallery, setGallery] = useState<CoreGallerySlide[]>(seedGallery);
+
+  const [brandPartnerIds, setBrandPartnerIds] = useState<string[]>(() => {
+    const raw =
+      Array.isArray(initialData?.brandPartnerIds) && initialData.brandPartnerIds.length > 0
+        ? initialData.brandPartnerIds
+        : Array.isArray(initialData?.sectors?.brandPartnerIds) && initialData.sectors.brandPartnerIds.length > 0
+        ? initialData.sectors.brandPartnerIds
+        : [];
+    return raw.map((id) => String(id)).filter(Boolean);
+  });
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
@@ -343,6 +363,7 @@ export default function CoreServiceModal({
       sectors: {
         ...sectors,
         gallery: cleanedGallery,
+        brandPartnerIds,
       },
     };
 
@@ -401,6 +422,7 @@ export default function CoreServiceModal({
             { id: "slider", label: `2. Showcase Slider (${gallery.length})`, icon: <FaImages /> },
             { id: "engineering", label: "3. Problems, Solutions & Scope", icon: <FaExclamationTriangle /> },
             { id: "faqs_sectors", label: "4. FAQs & 3 Sectors", icon: <FaBuilding /> },
+            { id: "brands", label: `5. Brand Partners (${brandPartnerIds.length})`, icon: <FaHandshake /> },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -948,6 +970,16 @@ export default function CoreServiceModal({
                 ))}
               </div>
             </div>
+          )}
+
+          {/* TAB 5: OFFICIAL BRAND PARTNERS */}
+          {activeTab === "brands" && (
+            <BrandLogosEditor
+              value={brandPartnerIds}
+              onChange={setBrandPartnerIds}
+              title={`${code || "Division"} Brand & Equipment Partners`}
+              description="Tick the partners you want to display at the bottom of this Core Service page right above the Request Quotation CTA."
+            />
           )}
 
           {/* Footer Submit */}

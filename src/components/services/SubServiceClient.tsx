@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { motion, AnimatePresence } from "framer-motion";
 import { ServiceItem, SubServiceDetail } from "@/lib/mockData";
+import ServiceBrandLogos from "./ServiceBrandLogos";
 import {
   FaArrowLeft,
   FaCheck,
@@ -926,9 +927,25 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
       </section>
 
       {/* ============================================================== */}
+      {/* 3.5 OFFICIAL BRAND & EQUIPMENT PARTNERS (Right Before CTA)     */}
+      {/* ============================================================== */}
+      <div className="mt-14">
+        <ServiceBrandLogos
+          brands={
+            Array.isArray(sub.brandLogos)
+              ? sub.brandLogos
+              : Array.isArray((sub as any)?.sectors?.brandLogos)
+              ? (sub as any).sectors.brandLogos
+              : undefined
+          }
+          compact
+        />
+      </div>
+
+      {/* ============================================================== */}
       {/* 4. BOTTOM DEDICATED CONVERSION SECTION (BOQ Form + 24/7 Helpline) */}
       {/* ============================================================== */}
-      <section id="quote-section" className="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12 mt-16 sm:mt-20 scroll-mt-24">
+      <section id="quote-section" className="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12 mt-12 sm:mt-16 scroll-mt-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
           {/* LEFT 7 COLS: High-Conversion BOQ Form */}

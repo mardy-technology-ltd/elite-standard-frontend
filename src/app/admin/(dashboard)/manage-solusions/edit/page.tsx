@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import BrandLogosEditor from "@/components/admin/BrandLogosEditor";
 import {
   FaArrowLeft,
   FaSave,
@@ -41,6 +42,7 @@ function EditSubServiceContent() {
     bannerImage: "",
     sliderImages: [] as string[],
     sliderSlides: [] as { image: string; badge: string; title: string; caption: string }[],
+    brandPartnerIds: [] as string[],
     features: [] as string[],
     faqs: [] as { question: string; answer: string }[],
     problems: [] as string[],
@@ -109,6 +111,11 @@ function EditSubServiceContent() {
             bannerImage: s.bannerImage || (sliderImages[0] || ""),
             sliderImages,
             sliderSlides: hydratedSlides,
+            brandPartnerIds: Array.isArray((s.sectors as any)?.brandPartnerIds)
+              ? (s.sectors as any).brandPartnerIds
+              : Array.isArray(s.brandPartnerIds)
+              ? s.brandPartnerIds
+              : [],
             features: Array.isArray(s.features) ? s.features : (Array.isArray(s.scopeOfWork) ? s.scopeOfWork : []),
             faqs: Array.isArray(s.faqs) ? s.faqs : [],
             problems: Array.isArray(s.problems) ? s.problems : [],
@@ -398,6 +405,7 @@ function EditSubServiceContent() {
           title: formData.sliderSlides[idx]?.title || "",
           caption: formData.sliderSlides[idx]?.caption || "",
         })),
+        brandPartnerIds: formData.brandPartnerIds,
       },
     };
 
@@ -1315,6 +1323,14 @@ function EditSubServiceContent() {
               })()}
             </div>
           </div>
+
+          {/* Card: Official Brand & Equipment Partners */}
+          <BrandLogosEditor
+            value={formData.brandPartnerIds}
+            onChange={(nextIds) => setFormData((prev) => ({ ...prev, brandPartnerIds: nextIds }))}
+            title="Select Brand & Equipment Partners"
+            description="Tick the partners from your Clients & Partners list to show above the quotation CTA section on this Sub-Service page."
+          />
 
           {/* Action Card: Save & Quick Actions */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-md flex items-center justify-between gap-3">

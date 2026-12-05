@@ -21,14 +21,37 @@ export async function GET(req: NextRequest) {
       ];
     }
 
-    const items = await prisma.clientReference.findMany({
-      where,
-      orderBy: [{ category: "asc" }, { orderIndex: "asc" }, { createdAt: "desc" }],
-    });
+    const hasFilter = Boolean((category && category !== "ALL") || search.trim());
 
-    const totalCount = await prisma.clientReference.count();
-    const clientsCount = await prisma.clientReference.count({ where: { category: "client" } });
-    const partnersCount = await prisma.clientReference.count({ where: { category: "partner" } });
+    if (!hasFilter) {
+      // Single DB round-trip: derive stats in memory instead of 3 extra sequential count() queries
+      const items = await prisma.clientReference.findMany({
+        orderBy: [{ category: "asc" }, { orderIndex: "asc" }, { createdAt: "desc" }],
+      });
+
+      const clientsCount = items.filter((i) => i.category === "client").length;
+      const partnersCount = items.filter((i) => i.category === "partner").length;
+
+      return NextResponse.json({
+        success: true,
+        items,
+        stats: {
+          total: items.length,
+          clients: clientsCount,
+          partners: partnersCount,
+        },
+      });
+    }
+
+    const [items, totalCount, clientsCount, partnersCount] = await Promise.all([
+      prisma.clientReference.findMany({
+        where,
+        orderBy: [{ category: "asc" }, { orderIndex: "asc" }, { createdAt: "desc" }],
+      }),
+      prisma.clientReference.count(),
+      prisma.clientReference.count({ where: { category: "client" } }),
+      prisma.clientReference.count({ where: { category: "partner" } }),
+    ]);
 
     return NextResponse.json({
       success: true,

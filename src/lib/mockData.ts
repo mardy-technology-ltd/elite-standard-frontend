@@ -5,6 +5,15 @@ export interface PackageItem {
   level: string;
 }
 
+export interface BrandLogoItem {
+  id?: string;
+  name: string;
+  logo?: string | null;
+  type?: string;
+  category?: string;
+  monogram?: string | null;
+}
+
 export interface SubServiceDetail {
   id: string;
   slug: string;
@@ -20,6 +29,8 @@ export interface SubServiceDetail {
     title?: string;
     caption?: string;
   }>;
+  brandPartnerIds?: string[];
+  brandLogos?: BrandLogoItem[];
   packages?: PackageItem[];
 }
 
@@ -52,6 +63,8 @@ export interface ServiceItem {
     badge?: string;
     image: string;
   }>;
+  brandPartnerIds?: string[];
+  brandLogos?: BrandLogoItem[];
   sectors?: {
     residential: SectorDetail;
     commercial: SectorDetail;

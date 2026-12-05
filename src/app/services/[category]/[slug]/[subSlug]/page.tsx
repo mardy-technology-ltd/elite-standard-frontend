@@ -5,6 +5,7 @@ import prisma from "@/lib/prisma";
 import SubServiceClient from "@/components/services/SubServiceClient";
 import NoServiceAvailable, { getServiceFullName } from "@/components/services/NoServiceAvailable";
 import { getFlagshipDomain } from "@/lib/flagshipDomains";
+import { resolveBrandPartners } from "@/lib/resolveBrandPartners";
 
 export const revalidate = 60; // Revalidate every 60 seconds (ISR)
 
@@ -64,6 +65,11 @@ async function getSubServiceData(parentSlug: string, subSlug: string, category?:
         sliderImages = [dbSubService.bannerImage];
       }
 
+      const resolvedSubBrands = await resolveBrandPartners(
+        (dbSubService.sectors as any)?.brandPartnerIds,
+        (dbSubService.sectors as any)?.brandLogos
+      );
+
       const subDetail: SubServiceDetail = {
         id: dbSubService.id,
         slug: dbSubService.slug,
@@ -76,6 +82,7 @@ async function getSubServiceData(parentSlug: string, subSlug: string, category?:
         sliderSlides: Array.isArray((dbSubService.sectors as any)?.sliderSlides)
           ? (dbSubService.sectors as any).sliderSlides
           : undefined,
+        brandLogos: resolvedSubBrands,
       };
 
       const parentItem: ServiceItem = {
@@ -194,11 +201,35 @@ async function getSubServiceData(parentSlug: string, subSlug: string, category?:
             ? foundSub.sliderSlides
             : undefined;
 
+        const selectedPartnerIds =
+          standaloneSub && Array.isArray((standaloneSub.sectors as any)?.brandPartnerIds)
+            ? (standaloneSub.sectors as any).brandPartnerIds
+            : Array.isArray((foundSub.sectors as any)?.brandPartnerIds)
+            ? (foundSub.sectors as any).brandPartnerIds
+            : Array.isArray(foundSub.brandPartnerIds)
+            ? foundSub.brandPartnerIds
+            : undefined;
+
+        const legacyBrandLogos =
+          standaloneSub && Array.isArray((standaloneSub.sectors as any)?.brandLogos)
+            ? (standaloneSub.sectors as any).brandLogos
+            : Array.isArray((foundSub.sectors as any)?.brandLogos)
+            ? (foundSub.sectors as any).brandLogos
+            : Array.isArray(foundSub.brandLogos)
+            ? foundSub.brandLogos
+            : undefined;
+
+        const effectiveBrandLogos = await resolveBrandPartners(
+          selectedPartnerIds,
+          legacyBrandLogos
+        );
+
         const enhancedSub: SubServiceDetail = {
           ...foundSub,
           features: effectiveFeatures,
           sliderImages: effectiveSlider,
           sliderSlides: effectiveSliderSlides,
+          brandLogos: effectiveBrandLogos,
           image: standaloneSub?.bannerImage || foundSub.image,
           shortDesc: standaloneSub?.shortDescription || foundSub.shortDesc,
           fullDesc: standaloneSub?.fullDescription || foundSub.fullDesc,

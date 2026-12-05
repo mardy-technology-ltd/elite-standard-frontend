@@ -9,11 +9,13 @@ import ServiceScope from "@/components/services/ServiceScope";
 import ServiceFaq from "@/components/services/ServiceFaq";
 import ServiceCTA from "@/components/services/ServiceCTA";
 import ServiceRelatedProjects from "@/components/services/ServiceRelatedProjects";
+import ServiceBrandLogos from "@/components/services/ServiceBrandLogos";
 import NoServiceAvailable, { getServiceFullName } from "@/components/services/NoServiceAvailable";
 import { projectsData, ProjectItem } from "@/lib/mockData";
 import prisma from "@/lib/prisma";
 import { FLAGSHIP_DOMAINS_OVERVIEW, getFlagshipDomain } from "@/lib/flagshipDomains";
 import SubServiceClient from "@/components/services/SubServiceClient";
+import { resolveBrandPartners } from "@/lib/resolveBrandPartners";
 
 export const revalidate = 60; // Revalidate every 60 seconds (ISR)
 
@@ -245,6 +247,11 @@ async function getService(slug: string, category?: string): Promise<ServiceItem 
             !disabledSet.has(String(sub?.slug || "").toLowerCase())
         );
 
+        const resolvedBrandLogos = await resolveBrandPartners(
+          (primary?.sectors as any)?.brandPartnerIds,
+          (primary?.sectors as any)?.brandLogos
+        );
+
         return {
           id: primary?.id || `flagship-${cleanKey}`,
           slug: slugLower,
@@ -258,6 +265,7 @@ async function getService(slug: string, category?: string): Promise<ServiceItem 
           icon: primary?.icon || "FaIndustry",
           bannerImage: domainOverview.bannerImage,
           gallery: customGallery || ((primary as any)?.gallery as any) || undefined,
+          brandLogos: resolvedBrandLogos,
           problems: primary?.problems && primary.problems.length > 0 ? primary.problems : [],
           solutions: primary?.solutions && primary.solutions.length > 0 ? primary.solutions : [],
           scopeOfWork: primary?.scopeOfWork && primary.scopeOfWork.length > 0 ? primary.scopeOfWork : [],
@@ -273,6 +281,11 @@ async function getService(slug: string, category?: string): Promise<ServiceItem 
           (sub) =>
             sub?.status !== "DRAFT" &&
             !disabledSet.has(String(sub?.slug || "").toLowerCase())
+        );
+
+        const resolvedBrandLogos = await resolveBrandPartners(
+          (primary.sectors as any)?.brandPartnerIds,
+          (primary.sectors as any)?.brandLogos
         );
 
         return {
@@ -292,6 +305,7 @@ async function getService(slug: string, category?: string): Promise<ServiceItem 
             (Array.isArray((primary?.sectors as any)?.gallery)
               ? (primary?.sectors as any).gallery
               : undefined),
+          brandLogos: resolvedBrandLogos,
           problems: primary.problems && primary.problems.length > 0 ? primary.problems : [],
           solutions: primary.solutions && primary.solutions.length > 0 ? primary.solutions : [],
           scopeOfWork: primary.scopeOfWork && primary.scopeOfWork.length > 0 ? primary.scopeOfWork : [],
@@ -361,6 +375,11 @@ async function getDetailPageData(slug: string, category?: string): Promise<
         : "";
       const parentFlagship = getFlagshipDomain(parentFlagshipKey);
 
+      const resolvedSubBrands = await resolveBrandPartners(
+        (dbService.sectors as any)?.brandPartnerIds,
+        (dbService.sectors as any)?.brandLogos
+      );
+
       const subDetail: SubServiceDetail = {
         id: dbService.id,
         slug: dbService.slug,
@@ -369,6 +388,10 @@ async function getDetailPageData(slug: string, category?: string): Promise<
         fullDesc: dbService.fullDescription || dbService.shortDescription || "",
         features: Array.isArray(dbService.scopeOfWork) ? (dbService.scopeOfWork as string[]) : [],
         image: dbService.bannerImage || parentFlagship?.bannerImage || "/images/company-info.png",
+        sliderSlides: Array.isArray((dbService.sectors as any)?.sliderSlides)
+          ? (dbService.sectors as any).sliderSlides
+          : undefined,
+        brandLogos: resolvedSubBrands,
       };
 
       const parentItem: ServiceItem = {
@@ -515,7 +538,10 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
       {/* 7. Frequently Asked Questions */}
       <ServiceFaq service={service} />
 
-      {/* 8. Action Buttons / CTA */}
+      {/* 8. Official Brand & Equipment Partners */}
+      <ServiceBrandLogos brands={service.brandLogos} />
+
+      {/* 9. Action Buttons / CTA */}
       <ServiceCTA service={service} />
     </main>
   );

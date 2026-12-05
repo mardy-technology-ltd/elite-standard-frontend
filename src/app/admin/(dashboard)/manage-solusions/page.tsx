@@ -978,6 +978,7 @@ function ManageSolutionsDashboard() {
             problems: subService.problems,
             solutions: subService.solutions,
             faqs: subService.faqs,
+            sectors: subService.sectors,
             parentFlagshipSlug: targetCore.slug,
           }),
         });
@@ -1064,15 +1065,20 @@ function ManageSolutionsDashboard() {
           .sort((a, b) => a.orderIndex - b.orderIndex);
 
         if (orderedCards.length > 0) {
-          const orderedRaw: NestedSubServiceDraft[] = orderedCards.map((c) => ({
-            id: c.id,
-            slug: c.slug,
-            title: c.title,
-            shortDesc: c.shortDescription || "",
-            fullDesc: c.fullDescription || "",
-            features: c.features,
-            image: c.bannerImage,
-          }));
+          const orderedRaw: NestedSubServiceDraft[] = orderedCards.map((c) => {
+            const existingRaw =
+              core.rawSubServices.find((r) => r.id === c.id || r.slug === c.slug) || {};
+            return {
+              ...existingRaw,
+              id: c.id,
+              slug: c.slug,
+              title: c.title,
+              shortDesc: c.shortDescription || "",
+              fullDesc: c.fullDescription || "",
+              features: c.features,
+              image: c.bannerImage,
+            };
+          });
           if (core.isDbBacked) {
             await persistCoreSubServices(core, orderedRaw);
           }

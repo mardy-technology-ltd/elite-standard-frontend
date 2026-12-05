@@ -80,7 +80,7 @@ export async function GET(
             faqs: Array.isArray(found.faqs) ? found.faqs : (Array.isArray(flagship.faqs) ? flagship.faqs : []),
             problems: Array.isArray(found.problems) ? found.problems : (Array.isArray(flagship.problems) ? flagship.problems : []),
             solutions: Array.isArray(found.solutions) ? found.solutions : (Array.isArray(flagship.solutions) ? flagship.solutions : []),
-            sectors: found.sectors ?? flagship.sectors ?? null,
+            sectors: found.sectors ?? (found.brandPartnerIds ? { brandPartnerIds: found.brandPartnerIds } : null),
             compliance: flagship.compliance || [],
             parentFlagshipId: flagship.id,
             parentFlagshipSlug: flagship.slug,

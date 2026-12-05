@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import {
   FaTimes,
@@ -15,6 +15,7 @@ import {
   FaCheckCircle,
 } from "react-icons/fa";
 import { NestedSubServiceDraft } from "./CoreServiceModal";
+import BrandLogosEditor, { prefetchBrandPartners } from "@/components/admin/BrandLogosEditor";
 
 export interface CoreOptionItem {
   id: string;
@@ -46,6 +47,7 @@ export interface SubServiceModalInitial {
   solutions?: string[];
   faqs?: Array<{ question: string; answer: string }>;
   compliance?: string[];
+  brandPartnerIds?: string[];
 }
 
 interface SubServiceModalProps {
@@ -74,6 +76,10 @@ export default function SubServiceModal({
 }: SubServiceModalProps) {
   const isEditing = Boolean(initialData?.id);
   const [activeTab, setActiveTab] = useState<"general" | "media" | "scope" | "faqs">("general");
+
+  useEffect(() => {
+    prefetchBrandPartners();
+  }, []);
   const [saving, setSaving] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [uploadingSlide, setUploadingSlide] = useState(false);
@@ -118,6 +124,7 @@ export default function SubServiceModal({
       : []
   );
   const [newSlideUrl, setNewSlideUrl] = useState("");
+  const [brandPartnerIds, setBrandPartnerIds] = useState<string[]>(initialData?.brandPartnerIds || []);
 
   // Tab 3: Solutions We Cover, Pain Points & Turnkey Solutions
   const [featuresText, setFeaturesText] = useState(
@@ -252,6 +259,10 @@ export default function SubServiceModal({
         .split(",")
         .map((c) => c.trim())
         .filter(Boolean),
+      brandPartnerIds,
+      sectors: {
+        brandPartnerIds,
+      },
     };
 
     setSaving(true);
@@ -559,6 +570,13 @@ export default function SubServiceModal({
                   </div>
                 )}
               </div>
+
+              <BrandLogosEditor
+                value={brandPartnerIds}
+                onChange={setBrandPartnerIds}
+                title="Select Sub-Service Brand Partners"
+                description="Tick existing partners to display on this Sub-Service page."
+              />
             </div>
           )}
 
