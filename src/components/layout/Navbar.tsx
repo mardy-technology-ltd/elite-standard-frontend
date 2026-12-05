@@ -519,9 +519,10 @@ export default function Navbar() {
                     onMouseLeave={handleMouseLeaveDropdown}
                     className="relative"
                   >
-                    <Link
-                      href={item.href}
-                      className={`px-2 py-1.5 2xl:px-3 text-xs font-semibold rounded-md transition-all duration-150 inline-flex items-center gap-1.5 whitespace-nowrap ${
+                    <button
+                      type="button"
+                      onClick={() => setServicesDropdownOpen(!servicesDropdownOpen)}
+                      className={`px-2 py-1.5 2xl:px-3 text-xs font-semibold rounded-md transition-all duration-150 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                         isActive || servicesDropdownOpen
                           ? "text-brand-800 font-bold bg-brand-50"
                           : "text-slate-600 hover:text-brand-800 hover:bg-slate-50"
@@ -533,7 +534,7 @@ export default function Navbar() {
                           servicesDropdownOpen ? "rotate-180 text-accent" : "text-slate-400"
                         }`}
                       />
-                    </Link>
+                    </button>
 
                     {/* Accordion In-Line Dropdown */}
                     <AnimatePresence>

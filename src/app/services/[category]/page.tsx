@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: ServiceCategoryOrSlugPageProp
 export default async function ServiceCategoryOrSlugPage({ params }: ServiceCategoryOrSlugPageProps) {
   const key = params.category.toLowerCase();
   if (PILLAR_CATEGORIES.has(key)) {
-    redirect(`/services?category=${key}`);
+    redirect("/#services");
   }
   return <ServiceDetailPage params={{ category: "", slug: params.category }} />;
 }

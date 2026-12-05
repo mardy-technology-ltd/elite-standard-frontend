@@ -79,7 +79,7 @@ export default function UnderDevelopment({
             </Link>
 
             <Link
-              href="/services"
+              href="/#services"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-accent hover:bg-amber-600 text-brand-950 font-extrabold text-xs px-6 py-3.5 rounded-xl shadow-md transition-all duration-200"
             >
               <span>Explore Available Services</span>

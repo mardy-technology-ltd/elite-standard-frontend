@@ -60,9 +60,7 @@ export default function NoServiceAvailable({
             Home
           </Link>
           <FaChevronRight className="text-[9px] text-slate-400" />
-          <Link href="/services" className="hover:text-brand-900 transition-colors">
-            Services
-          </Link>
+          <span className="text-slate-600">Services</span>
           <FaChevronRight className="text-[9px] text-slate-400" />
           <span className="text-brand-900 font-bold">{displayName}</span>
         </nav>
@@ -112,7 +110,7 @@ export default function NoServiceAvailable({
         {/* Interactive Action Buttons */}
         <div className="flex flex-wrap items-center justify-center gap-3 w-full">
           <Link
-            href="/services"
+            href="/#services"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-900 hover:bg-brand-950 text-white font-bold text-xs shadow-md transition-colors"
           >
             <FaArrowLeft className="text-[10px]" />

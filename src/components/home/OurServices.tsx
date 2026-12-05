@@ -86,7 +86,7 @@ export default function OurServices() {
           </div>
 
           <Link
-            href="/services"
+            href="/#services"
             className="group hidden md:inline-flex items-center gap-2 text-brand-800 hover:text-accent font-bold text-sm bg-brand-50 hover:bg-brand-900 px-5 py-3 rounded-lg transition-all duration-300"
           >
             <span>Explore All {services.length} Services</span>
@@ -167,7 +167,7 @@ export default function OurServices() {
         {services.length > 0 && (
           <div className="mt-12 text-center md:hidden">
             <Link
-              href="/services"
+              href="/#services"
               className="w-full inline-flex items-center justify-center gap-2 text-white font-bold text-sm bg-brand-900 py-3.5 rounded-lg shadow-md"
             >
               <span>Explore All {services.length} Services</span>

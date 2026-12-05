@@ -34,18 +34,11 @@ export default function ServiceBanner({ service }: ServiceBannerProps) {
             Home
           </Link>
           <FaChevronRight className="text-[10px] text-slate-500" />
-          <Link href="/services" className="hover:text-accent transition-colors">
-            Services
-          </Link>
+          <span className="text-slate-300">Services</span>
           {service.category && (
             <>
               <FaChevronRight className="text-[10px] text-slate-500" />
-              <Link
-                href={`/services?category=${service.category}`}
-                className="hover:text-accent capitalize transition-colors"
-              >
-                {service.category}
-              </Link>
+              <span className="capitalize text-slate-300">{service.category}</span>
             </>
           )}
           <FaChevronRight className="text-[10px] text-slate-500" />

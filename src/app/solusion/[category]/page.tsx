@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: SolusionCategoryOrSlugPagePro
 export default async function SolusionCategoryOrSlugPage({ params }: SolusionCategoryOrSlugPageProps) {
   const key = params.category.toLowerCase();
   if (PILLAR_CATEGORIES.has(key)) {
-    redirect(`/solusion?category=${key}`);
+    redirect("/#services");
   }
   return <ServiceDetailPage params={{ category: "", slug: params.category }} />;
 }

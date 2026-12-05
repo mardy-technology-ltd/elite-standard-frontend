@@ -134,7 +134,7 @@ export default function HeroBanner() {
               </Link>
 
               <Link
-                href="/services"
+                href="/#services"
                 className="group bg-white/10 hover:bg-white/20 backdrop-blur-md text-white font-semibold text-sm px-7 py-4 rounded-lg border border-white/20 hover:border-white/40 transition-all duration-300 flex items-center gap-3"
               >
                 <span>Explore Services</span>

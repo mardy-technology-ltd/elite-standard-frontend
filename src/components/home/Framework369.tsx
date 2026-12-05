@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import ThreeDCard from "@/components/ui/ThreeDCard";
 import {
   FaCogs,
@@ -15,7 +15,6 @@ import {
   FaWrench,
   FaTruck,
   FaArrowRight,
-  FaChevronRight,
   FaStar,
   FaLayerGroup,
   FaProjectDiagram,
@@ -145,7 +144,10 @@ export default function Framework369({ initialServices = [] }: { initialServices
   };
 
   return (
-    <section className="py-20 bg-gradient-to-b from-slate-900 via-brand-950 to-slate-900 text-white overflow-hidden relative">
+    <section
+      id="services"
+      className="py-20 bg-gradient-to-b from-slate-900 via-brand-950 to-slate-900 text-white overflow-hidden relative"
+    >
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-brand-800/20 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-10 right-10 w-96 h-96 bg-accent/10 rounded-full blur-[120px] pointer-events-none" />
 
@@ -221,14 +223,13 @@ export default function Framework369({ initialServices = [] }: { initialServices
           </button>
         </div>
 
-        <AnimatePresence mode="wait">
+        <div>
           {activeFrameworkTab === "solutions" && (
             <motion.div
               key="tab-solutions"
-              initial={{ opacity: 0, y: 15 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.3 }}
+              transition={{ duration: 0.25 }}
             >
               <div className="mb-8 text-center max-w-xl mx-auto">
                 <span className="text-accent font-extrabold text-xs uppercase tracking-widest block mb-1">
@@ -243,14 +244,10 @@ export default function Framework369({ initialServices = [] }: { initialServices
                 {framework369Data.solutions.map((sol, idx) => {
                   const theme = getSolutionTheme(sol.code);
                   return (
-                    <Link
-                      key={sol.code}
-                      href={`/services?category=${sol.categoryKey}`}
-                      className="block h-full group"
-                    >
+                    <div key={sol.code} className="block h-full group">
                       <ThreeDCard maxTilt={6} className="h-full">
                         <div
-                          className={`group relative h-full bg-slate-800/95 border border-slate-700/80 rounded-3xl p-6 sm:p-8 ${theme.cardBorder} shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer`}
+                          className={`group relative h-full bg-slate-800/95 border border-slate-700/80 rounded-3xl p-6 sm:p-8 ${theme.cardBorder} shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden`}
                         >
                           <div className={`absolute top-0 right-0 w-32 h-32 rounded-bl-full pointer-events-none ${theme.bgGlow} transition-colors duration-300`} />
 
@@ -288,16 +285,10 @@ export default function Framework369({ initialServices = [] }: { initialServices
 
                           <div className="pt-4 border-t border-slate-700/50 flex items-center justify-between text-xs text-slate-400">
                             <span className="font-semibold text-slate-300">{sol.servicesCount} Flagship Services</span>
-                            <div
-                              className={`inline-flex items-center gap-1.5 font-bold group-hover:translate-x-1 transition-transform ${theme.buttonColor}`}
-                            >
-                              <span>Explore</span>
-                              <FaChevronRight className="w-2.5 h-2.5" />
-                            </div>
                           </div>
                         </div>
                       </ThreeDCard>
-                    </Link>
+                    </div>
                   );
                 })}
               </div>
@@ -307,10 +298,9 @@ export default function Framework369({ initialServices = [] }: { initialServices
           {activeFrameworkTab === "actions" && (
             <motion.div
               key="tab-actions"
-              initial={{ opacity: 0, y: 15 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.3 }}
+              transition={{ duration: 0.25 }}
             >
               <div className="mb-8 text-center max-w-xl mx-auto">
                 <span className="text-accent font-extrabold text-xs uppercase tracking-widest block mb-1">
@@ -355,10 +345,9 @@ export default function Framework369({ initialServices = [] }: { initialServices
           {activeFrameworkTab === "services" && (
             <motion.div
               key="tab-services"
-              initial={{ opacity: 0, y: 15 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.3 }}
+              transition={{ duration: 0.25 }}
             >
               <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
                 <div>
@@ -402,10 +391,9 @@ export default function Framework369({ initialServices = [] }: { initialServices
 
               <motion.div
                 key={activeCategory}
-                initial={{ opacity: 0, y: 20, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -20, scale: 0.98 }}
-                transition={{ duration: 0.35, ease: "easeOut" }}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, ease: "easeOut" }}
                 className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
               >
                 {filteredServices.length === 0 ? (
@@ -413,8 +401,7 @@ export default function Framework369({ initialServices = [] }: { initialServices
                     <p className="text-slate-400 text-sm">No services currently published under {activeCategory}.</p>
                   </div>
                 ) : (
-                  <AnimatePresence mode="popLayout">
-                    {filteredServices.map((service, idx) => (
+                  filteredServices.map((service, idx) => (
                     <Link
                       key={service.id}
                       href={`/services/${service.category}/${service.slug}`}
@@ -422,11 +409,9 @@ export default function Framework369({ initialServices = [] }: { initialServices
                     >
                       <ThreeDCard maxTilt={6} className="h-full">
                         <motion.div
-                          layout
-                          initial={{ opacity: 0, y: 25, scale: 0.92 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: -20, scale: 0.92 }}
-                          transition={{ duration: 0.35, delay: idx * 0.08, ease: "easeOut" }}
+                          initial={{ opacity: 0, y: 16 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.25, delay: idx * 0.05, ease: "easeOut" }}
                           className="h-full bg-slate-800/95 border border-slate-700/80 rounded-3xl p-6 hover:border-slate-600 hover:shadow-xl transition-all duration-300 flex flex-col justify-between cursor-pointer"
                         >
                           <div>
@@ -464,13 +449,12 @@ export default function Framework369({ initialServices = [] }: { initialServices
                         </motion.div>
                       </ThreeDCard>
                     </Link>
-                  ))}
-                </AnimatePresence>
+                  ))
                 )}
               </motion.div>
             </motion.div>
           )}
-        </AnimatePresence>
+        </div>
       </div>
     </section>
   );

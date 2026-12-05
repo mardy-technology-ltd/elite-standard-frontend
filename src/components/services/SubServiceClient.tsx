@@ -334,13 +334,9 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
                 Home
               </Link>
               <span>/</span>
-              <Link href="/services" className="hover:text-white transition-colors">
-                Services
-              </Link>
+              <span>Services</span>
               <span>/</span>
-              <Link href={`/services?category=${service.category}`} className="hover:text-white capitalize transition-colors">
-                {service.category}
-              </Link>
+              <span className="capitalize">{service.category}</span>
               <span>/</span>
               <Link href={`/services/${service.category}/${service.slug}`} className="hover:text-white transition-colors">
                 {service.code || service.title}
