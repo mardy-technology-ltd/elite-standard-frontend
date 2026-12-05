@@ -925,30 +925,6 @@ function ManageSolutionsDashboard() {
     setSubModalOpen(true);
   };
 
-  const openEditSubModal = (card: SubServiceCardItem) => {
-    setEditingSubInitial({
-      id: card.id,
-      slug: card.slug,
-      standaloneDbId: card.standaloneDbId,
-      category: card.category,
-      parentCoreSlug: card.parentCoreSlug,
-      title: card.title,
-      subtitle: card.subtitle,
-      shortDescription: card.shortDescription,
-      fullDescription: card.fullDescription,
-      features: card.features,
-      bannerImage: card.bannerImage,
-      sliderImages: card.sliderImages,
-      problems: card.problems,
-      solutions: card.solutions,
-      faqs: card.faqs,
-      compliance: card.compliance,
-    });
-    setSubModalDefaultCat(card.category);
-    setSubModalDefaultParent(card.parentCoreSlug);
-    setSubModalOpen(true);
-  };
-
   const handleSaveSubFromModal = async ({
     parentCoreSlug,
     subService,
@@ -1734,19 +1710,12 @@ function ManageSolutionsDashboard() {
                                   </button>
                                   <Link
                                     href={`/admin/manage-solusions/edit?id=${sol.standaloneDbId || sol.id}&parent=${core.slug}`}
-                                    title="Full Specs Editor"
-                                    className="px-2 py-1.5 rounded-lg bg-[#111B2E] hover:bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-white/[0.08]"
-                                  >
-                                    Specs
-                                  </Link>
-                                  <button
-                                    type="button"
-                                    onClick={() => openEditSubModal(sol)}
+                                    title="Edit"
                                     className="px-2.5 py-1.5 rounded-lg bg-[#111B2E] hover:bg-blue-600 text-slate-200 hover:text-white text-[11px] font-semibold border border-white/[0.08] inline-flex items-center gap-1 transition-colors"
                                   >
                                     <FaEdit className="text-[10px]" />
                                     <span>Edit</span>
-                                  </button>
+                                  </Link>
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteSubCard(sol)}
@@ -1955,14 +1924,13 @@ function ManageSolutionsDashboard() {
                                 >
                                   <FaCopy className="text-[10px]" />
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => openEditSubModal(sol)}
+                                <Link
+                                  href={`/admin/manage-solusions/edit?id=${sol.standaloneDbId || sol.id}&parent=${core.slug}`}
                                   className="w-7 h-7 rounded-lg bg-[#0B1221] hover:bg-blue-600 text-slate-400 hover:text-white flex items-center justify-center border border-white/[0.06]"
-                                  title="Quick Edit"
+                                  title="Edit"
                                 >
                                   <FaEdit className="text-[10px]" />
-                                </button>
+                                </Link>
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteSubCard(sol)}
@@ -2022,9 +1990,10 @@ function ManageSolutionsDashboard() {
                             <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs text-slate-400">
                               <Link
                                 href={`/admin/manage-solusions/edit?id=${sol.standaloneDbId || sol.id}&parent=${core.slug}`}
-                                className="text-amber-400 hover:text-amber-300 font-semibold text-[11px]"
+                                className="text-blue-400 hover:text-blue-300 font-semibold text-[11px] inline-flex items-center gap-1"
                               >
-                                Full Specs Editor →
+                                <FaEdit className="text-[10px]" />
+                                <span>Edit →</span>
                               </Link>
                               <Link
                                 href={`/solusion/${sol.category}/${core.slug}/${sol.slug}`}

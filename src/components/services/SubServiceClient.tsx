@@ -382,80 +382,6 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
               </div>
             </div>
           </div>
-
-          {/* Key Facts Summary Strip (Configurable via Admin Panel) */}
-          {(() => {
-            const keyFacts = (sub as any)?.sectors?.keyFacts ?? (service as any)?.sectors?.keyFacts ?? {};
-            const serviceCat = keyFacts.category || service.title;
-            const execMode = keyFacts.executionMode || "Turnkey EPC / Supply & Install";
-            const safetyStd = keyFacts.safetyStandard || (
-              Array.isArray(service.compliance) && service.compliance.length > 0
-                ? service.compliance.slice(0, 2).join(", ")
-                : "BNBC, IEC"
-            );
-            const maintSupport = keyFacts.maintenanceSupport || "24/7 Corporate SLA";
-
-            return (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mt-8 pt-6 border-t border-white/15 max-w-5xl">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center text-base shrink-0 border border-accent/30">
-                    <FaCogs />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                      Service Category
-                    </span>
-                    <span className="text-xs sm:text-sm font-bold text-white block truncate" title={serviceCat}>
-                      {serviceCat}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center text-base shrink-0 border border-blue-500/30">
-                    <FaTools />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                      Execution Mode
-                    </span>
-                    <span className="text-xs sm:text-sm font-bold text-white block truncate" title={execMode}>
-                      {execMode}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-base shrink-0 border border-emerald-500/30">
-                    <FaShieldAlt />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                      Safety Standard
-                    </span>
-                    <span className="text-xs sm:text-sm font-bold text-white block truncate" title={safetyStd}>
-                      {safetyStd}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-base shrink-0 border border-amber-500/30">
-                    <FaRegClock />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                      Maintenance Support
-                    </span>
-                    <span className="text-xs sm:text-sm font-bold text-amber-300 flex items-center gap-1.5" title={maintSupport}>
-                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
-                      {maintSupport}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
         </div>
       </section>
 
@@ -464,16 +390,12 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
       {/* ============================================================== */}
       <section className="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12 -mt-14 sm:-mt-20 relative z-20">
         <div
-          className="relative bg-slate-950 rounded-3xl p-3 sm:p-4 lg:p-5 border border-slate-800/80 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden"
+          className="relative bg-white rounded-3xl border border-slate-200/90 shadow-2xl overflow-hidden"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
-          {/* Subtle Glow Aura behind showcase */}
-          <div className="absolute -top-24 -left-24 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-
-          {/* Active Big Photo Display (Cinematic Edge-to-Edge Visual) */}
-          <div className="relative h-80 sm:h-[480px] md:h-[560px] lg:h-[620px] w-full rounded-2xl overflow-hidden bg-slate-900 group">
+          {/* Active Big Photo Display (Clean Edge-to-Edge Visual) */}
+          <div className="relative h-80 sm:h-[480px] md:h-[560px] lg:h-[620px] w-full overflow-hidden bg-slate-100 group">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeSlideIdx}
@@ -495,9 +417,8 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
               </motion.div>
             </AnimatePresence>
 
-            {/* Cinematic Gradient Overlays: Top and Bottom */}
-            <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-slate-950/80 via-slate-950/30 to-transparent pointer-events-none" />
-            <div className="absolute inset-x-0 bottom-0 h-44 sm:h-52 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent pointer-events-none" />
+            {/* Subtle Bottom Readability Gradient */}
+            <div className="absolute inset-x-0 bottom-0 h-40 sm:h-48 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-transparent pointer-events-none" />
 
             {/* Top Bar Floating Badge & Fullscreen Button */}
             <div className="absolute top-4 sm:top-6 left-4 sm:left-6 right-4 sm:right-6 flex items-center justify-between z-10">
@@ -590,8 +511,8 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
 
           {/* Minimalist Thumbnail Filmstrip */}
           {slides.length > 1 && (
-            <div className="mt-3.5 pt-3 border-t border-slate-800/80 flex items-center gap-3 overflow-x-auto pb-1 scrollbar-thin">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 hidden sm:inline-block pl-2">
+            <div className="px-4 py-3 bg-white border-t border-slate-100 flex items-center gap-3 overflow-x-auto scrollbar-thin">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider shrink-0 hidden sm:inline-block pl-1">
                 Views:
               </span>
               {slides.map((item, idx) => (
@@ -601,8 +522,8 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
                   onClick={() => setActiveSlideIdx(idx)}
                   className={`group relative w-24 sm:w-28 h-16 sm:h-18 rounded-xl overflow-hidden shrink-0 border-2 transition-all ${
                     activeSlideIdx === idx
-                      ? "border-amber-400 scale-[1.03] shadow-lg shadow-amber-400/20 ring-2 ring-amber-400/40"
-                      : "border-slate-800 opacity-60 hover:opacity-100 hover:border-slate-600"
+                      ? "border-amber-500 scale-[1.03] shadow-md shadow-amber-500/20 ring-2 ring-amber-400/40"
+                      : "border-slate-200 opacity-75 hover:opacity-100 hover:border-slate-400"
                   }`}
                 >
                   <Image
