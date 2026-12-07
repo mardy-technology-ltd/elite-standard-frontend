@@ -442,7 +442,7 @@ function ManageSolutionsDashboard() {
         seenCoreSlugs.add(mockCore.slug.toLowerCase());
 
         const rawSubs: NestedSubServiceDraft[] =
-          Array.isArray(dbMatch?.subServices) && dbMatch.subServices.length > 0
+          dbMatch && Array.isArray(dbMatch.subServices)
             ? dbMatch.subServices
             : Array.isArray(mockCore.subServices)
             ? mockCore.subServices.map((ss: any) => ({

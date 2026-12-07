@@ -341,14 +341,13 @@ export default function Navbar() {
                     title: s.title || mergedCategories[exactIdx].title,
                     shortDesc: s.shortDescription || s.subtitle || mergedCategories[exactIdx].shortDesc,
                     icon: s.icon ? getNavIcon(s.icon) : mergedCategories[exactIdx].icon,
-                    subServices:
-                      Array.isArray(s.subServices) && s.subServices.length > 0
-                        ? s.subServices.map((sub: any) => ({
-                            title: sub.title,
-                            desc: sub.shortDesc || "",
-                            href: `/services/${p.id}/${s.slug || mergedCategories[exactIdx].slug}`,
-                          }))
-                        : mergedCategories[exactIdx].subServices,
+                    subServices: Array.isArray(s.subServices)
+                      ? s.subServices.map((sub: any) => ({
+                          title: sub.title,
+                          desc: sub.shortDesc || "",
+                          href: `/services/${p.id}/${s.slug || mergedCategories[exactIdx].slug}`,
+                        }))
+                      : mergedCategories[exactIdx].subServices,
                   };
                 } else {
                   // New custom Core Service (e.g. CDSP) created via Admin -> add to dropdown!
