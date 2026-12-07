@@ -47,7 +47,7 @@ const quoteSchema = z.object({
   email: z.string().email("Invalid email address"),
   phone: z.string().min(10, "Phone number must be at least 10 digits"),
   company: z.string().min(2, "Company name is required"),
-  projectScale: z.string().min(1, "Please select a project scale"),
+  targetedSector: z.string().min(1, "Please select a targeted sector"),
   message: z.string().min(10, "Please provide some project details"),
 });
 
@@ -253,7 +253,6 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
     reset,
   } = useForm<QuoteFormValues>({
@@ -263,17 +262,10 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
       email: "",
       phone: "",
       company: "",
-      projectScale: selectedSolution || "",
+      targetedSector: "",
       message: `We would like to request an engineering consultation / BOQ estimate for "${sub.title}". Please advise on technical specifications and deployment timeline.`,
     },
   });
-
-  // Keep projectScale in sync when selectedSolution changes
-  useEffect(() => {
-    if (selectedSolution) {
-      setValue("projectScale", selectedSolution);
-    }
-  }, [selectedSolution, setValue]);
 
   const onSubmit = async (data: QuoteFormValues) => {
     setIsSubmitting(true);
@@ -286,9 +278,9 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
           email: data.email,
           phone: data.phone,
           facility: data.company,
-          productName: `Sub-Service: ${sub.title} (${data.projectScale || "Scale not specified"})`,
+          productName: `Sub-Service: ${sub.title} | Sector: ${data.targetedSector}`,
           type: "quotation",
-          message: `${data.message}${
+          message: `Targeted Sector: ${data.targetedSector}\n\n${data.message}${
             selectedActions.length > 0
               ? `\n\nSelected Required Actions: ${selectedActions.join(", ")}`
               : ""
@@ -1032,28 +1024,35 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
                     </div>
                   </div>
 
-                  {/* Project Scale / Solutions We Cover Selection */}
+                  {/* Target Solution / System Scope (Locked to current sub-service) */}
                   <div className="flex flex-col gap-1.5">
                     <label className="font-bold text-slate-700 text-xs">
                       Target Solution / System Scope *
                     </label>
+                    <div
+                      aria-readonly="true"
+                      className="w-full bg-slate-100 border border-slate-200 px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 cursor-default select-none"
+                    >
+                      {sub.title}
+                    </div>
+                  </div>
+
+                  {/* Targeted Sector Dropdown */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-bold text-slate-700 text-xs">
+                      Targeted Sector *
+                    </label>
                     <select
-                      {...register("projectScale")}
-                      value={selectedSolution}
-                      onChange={(e) => {
-                        setSelectedSolution(e.target.value);
-                      }}
+                      {...register("targetedSector")}
                       className="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:bg-white transition-all font-medium text-slate-800"
                     >
-                      <option value="">Select a Solution</option>
-                      {solutionOptions.map((opt, idx) => (
-                        <option key={idx} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
+                      <option value="">Select a Targeted Sector</option>
+                      <option value="Residential">Residential</option>
+                      <option value="Commercial">Commercial</option>
+                      <option value="Industrial">Industrial</option>
                     </select>
-                    {errors.projectScale && (
-                      <span className="text-red-500 text-[11px] font-semibold">{errors.projectScale.message}</span>
+                    {errors.targetedSector && (
+                      <span className="text-red-500 text-[11px] font-semibold">{errors.targetedSector.message}</span>
                     )}
                   </div>
 

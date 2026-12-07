@@ -24,17 +24,19 @@ export default function ServiceBrandLogos({
 
   const clients = validBrands.filter((b) => b.category === "client");
   const partners = validBrands.filter((b) => b.category !== "client");
+  const cardWidthClass =
+    "w-[calc((100%-1rem)/2)] sm:w-[calc((100%-2.5rem)/3)] md:w-[calc((100%-3.75rem)/4)] lg:w-[calc((100%-6.25rem)/6)] min-w-0";
 
   return (
     <section
       className={`${
-        compact ? "py-12 sm:py-14" : "py-14 sm:py-16"
-      } bg-slate-50 border-t border-slate-200/80 text-brand-950`}
+        compact ? "pb-12 sm:pb-14 pt-2" : "pb-14 sm:pb-16 pt-4"
+      } bg-slate-50 text-brand-950`}
     >
       <div className="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12 space-y-12">
         {/* Part A: Corporate Clients & Institutions */}
         {clients.length > 0 && (
-          <div>
+          <div className="pt-10 border-t border-slate-200/90">
             <div className="text-center mb-8">
               <span className="text-xs font-extrabold text-slate-600 uppercase tracking-widest flex items-center justify-center gap-2">
                 <FaBuilding className="text-accent text-sm" />
@@ -42,11 +44,11 @@ export default function ServiceBrandLogos({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
+            <div className="flex flex-wrap justify-center gap-4 sm:gap-5">
               {clients.map((client, idx) => (
                 <div
                   key={client.id || `${client.name}-${idx}`}
-                  className="group bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-accent/50 hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center min-h-[118px] text-center"
+                  className={`${cardWidthClass} group bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-accent/50 hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center min-h-[118px] text-center`}
                 >
                   <div className="w-full h-14 relative flex items-center justify-center mb-2 px-1">
                     {client.logo?.trim() ? (
@@ -85,7 +87,7 @@ export default function ServiceBrandLogos({
 
         {/* Part B: Official Brand & OEM Equipment Partners */}
         {partners.length > 0 && (
-          <div className={clients.length > 0 ? "pt-10 border-t border-slate-200/90" : ""}>
+          <div className="pt-10 border-t border-slate-200/90">
             <div className="text-center mb-8">
               <span className="text-xs font-extrabold text-slate-600 uppercase tracking-widest flex items-center justify-center gap-2">
                 <FaHandshake className="text-accent text-sm" />
@@ -93,11 +95,11 @@ export default function ServiceBrandLogos({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5">
+            <div className="flex flex-wrap justify-center gap-4 sm:gap-5">
               {partners.map((partner, idx) => (
                 <div
                   key={partner.id || `${partner.name}-${idx}`}
-                  className="group bg-white hover:bg-amber-50/30 border border-slate-200/90 hover:border-accent/60 p-4 sm:p-5 rounded-2xl text-center transition-all duration-300 shadow-sm hover:shadow-lg hover:-translate-y-1 flex flex-col items-center justify-center min-h-[96px]"
+                  className={`${cardWidthClass} group bg-white hover:bg-amber-50/30 border border-slate-200/90 hover:border-accent/60 p-4 sm:p-5 rounded-2xl text-center transition-all duration-300 shadow-sm hover:shadow-lg hover:-translate-y-1 flex flex-col items-center justify-center min-h-[96px]`}
                 >
                   {partner.logo?.trim() ? (
                     <div className="w-full h-10 relative mb-1.5">
