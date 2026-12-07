@@ -539,7 +539,33 @@ function ManageSolutionsDashboard() {
         });
       });
 
-      mergedCores.sort((a, b) => a.orderIndex - b.orderIndex);
+      const PILLAR_RANK: Record<string, number> = {
+        mechanical: 1,
+        electrical: 2,
+        plumbing: 3,
+      };
+      const DIVISION_RANK: Record<string, number> = {
+        hvac: 1,
+        fdps: 2,
+        guds: 3,
+        pdcp: 4,
+        eels: 5,
+        iba: 6,
+        wsds: 7,
+        wts: 8,
+        rhs: 9,
+      };
+
+      mergedCores.sort((a, b) => {
+        const pillarDiff = (PILLAR_RANK[a.category] ?? 99) - (PILLAR_RANK[b.category] ?? 99);
+        if (pillarDiff !== 0) return pillarDiff;
+
+        const divRankA = DIVISION_RANK[a.slug.toLowerCase()] ?? DIVISION_RANK[a.code.toLowerCase()] ?? 100 + a.orderIndex;
+        const divRankB = DIVISION_RANK[b.slug.toLowerCase()] ?? DIVISION_RANK[b.code.toLowerCase()] ?? 100 + b.orderIndex;
+        if (divRankA !== divRankB) return divRankA - divRankB;
+
+        return a.orderIndex - b.orderIndex;
+      });
 
       // 2. Build Sub-Service Cards from each Core Service + merge any standalone DB overrides
       const cards: SubServiceCardItem[] = [];
