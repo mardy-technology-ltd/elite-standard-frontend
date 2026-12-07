@@ -46,7 +46,7 @@ const quoteSchema = z.object({
   fullName: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
   phone: z.string().min(10, "Phone number must be at least 10 digits"),
-  company: z.string().min(2, "Company name is required"),
+  company: z.string().optional(),
   targetedSector: z.string().min(1, "Please select a targeted sector"),
   message: z.string().min(10, "Please provide some project details"),
 });
@@ -263,7 +263,7 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
       phone: "",
       company: "",
       targetedSector: "",
-      message: `We would like to request an engineering consultation / BOQ estimate for "${sub.title}". Please advise on technical specifications and deployment timeline.`,
+      message: "",
     },
   });
 
@@ -277,7 +277,7 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
           name: data.fullName,
           email: data.email,
           phone: data.phone,
-          facility: data.company,
+          facility: data.company?.trim() || null,
           productName: `Sub-Service: ${sub.title} | Sector: ${data.targetedSector}`,
           type: "quotation",
           message: `Targeted Sector: ${data.targetedSector}\n\n${data.message}${
@@ -1011,16 +1011,13 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
 
                     {/* Company */}
                     <div className="flex flex-col gap-1.5">
-                      <label className="font-bold text-slate-700 text-xs">Company / Facility *</label>
+                      <label className="font-bold text-slate-700 text-xs">Company / Facility (Optional)</label>
                       <input
                         type="text"
                         {...register("company")}
                         placeholder="Elite Apparels & Textiles Ltd."
                         className="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:bg-white transition-all"
                       />
-                      {errors.company && (
-                        <span className="text-red-500 text-[11px] font-semibold">{errors.company.message}</span>
-                      )}
                     </div>
                   </div>
 
@@ -1103,6 +1100,7 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
                     <textarea
                       rows={3}
                       {...register("message")}
+                      placeholder={`e.g. Project capacity, site location, required flow rate / load, or specific technical requirements for ${sub.title}...`}
                       className="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:bg-white transition-all resize-none"
                     />
                     {errors.message && (
