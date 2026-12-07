@@ -386,8 +386,10 @@ function ManageSolutionsDashboard() {
     setTimeout(() => setToast(null), 4000);
   };
 
-  const loadServicesFromDb = useCallback(async () => {
-    setLoading(true);
+  const loadServicesFromDb = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
     setDbError(null);
 
     try {
@@ -910,9 +912,10 @@ function ManageSolutionsDashboard() {
           body: JSON.stringify({ deleteSlug: core.slug }),
         });
 
+        setCoreServices((prev) => prev.filter((c) => c.id !== core.id && c.slug !== core.slug));
+        setSubServiceCards((prev) => prev.filter((s) => s.parentCoreSlug !== core.slug));
         setDeleteConfirmTarget(null);
         showToast("success", `Deleted Core Service "${core.title}" and its nested visibility.`);
-        await loadServicesFromDb();
       } else {
         const { card } = deleteConfirmTarget;
         const targetCore = coreServices.find((c) => c.slug === card.parentCoreSlug);
@@ -925,11 +928,26 @@ function ManageSolutionsDashboard() {
             (s) => s.id !== card.id && s.slug !== card.slug
           );
           await persistCoreSubServices(targetCore, filteredSubs);
+          setCoreServices((prev) =>
+            prev.map((c) =>
+              c.slug === targetCore.slug
+                ? { ...c, isDbBacked: true, rawSubServices: filteredSubs }
+                : c
+            )
+          );
         }
 
+        setSubServiceCards((prev) =>
+          prev.filter(
+            (s) =>
+              !(
+                s.parentCoreSlug === card.parentCoreSlug &&
+                (s.id === card.id || s.slug === card.slug)
+              )
+          )
+        );
         setDeleteConfirmTarget(null);
         showToast("success", `Deleted "${card.title}" from database.`);
-        await loadServicesFromDb();
       }
     } catch (err: any) {
       showToast("error", err.message);
@@ -1018,7 +1036,7 @@ function ManageSolutionsDashboard() {
           ? `Updated "${subService.title}" in Supabase!`
           : `Added "${subService.title}" under ${targetCore.code} in Supabase!`
       );
-      await loadServicesFromDb();
+      await loadServicesFromDb(true);
     } finally {
       setSavingAction(false);
     }
@@ -1043,7 +1061,7 @@ function ManageSolutionsDashboard() {
     try {
       await persistCoreSubServices(targetCore, [...targetCore.rawSubServices, dupSub]);
       showToast("success", `Duplicated "${card.title}" and saved to database.`);
-      await loadServicesFromDb();
+      await loadServicesFromDb(true);
     } catch (err: any) {
       showToast("error", err.message);
     } finally {
@@ -2068,7 +2086,7 @@ function ManageSolutionsDashboard() {
                 ? `Created new Core Service "${saved.title}" in Supabase!`
                 : `Updated Core Service "${saved.title}" in Supabase!`
             );
-            await loadServicesFromDb();
+            await loadServicesFromDb(true);
           }}
         />
       )}
