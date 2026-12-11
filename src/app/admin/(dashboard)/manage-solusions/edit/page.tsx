@@ -5,6 +5,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import BrandLogosEditor from "@/components/admin/BrandLogosEditor";
+import SubServiceKeyActionsEditor from "@/components/admin/SubServiceKeyActionsEditor";
+import {
+  KeyActionItem,
+  DEFAULT_KEY_ACTIONS_SUBTITLE,
+  normalizeKeyActions,
+} from "@/lib/mockData";
 import {
   FaArrowLeft,
   FaSave,
@@ -44,6 +50,8 @@ function EditSubServiceContent() {
     sliderSlides: [] as { image: string; badge: string; title: string; caption: string }[],
     brandPartnerIds: [] as string[],
     features: [] as string[],
+    keyActionsSubtitle: DEFAULT_KEY_ACTIONS_SUBTITLE,
+    keyActions: normalizeKeyActions() as KeyActionItem[],
     faqs: [] as { question: string; answer: string }[],
     problems: [] as string[],
     solutions: [] as string[],
@@ -117,6 +125,13 @@ function EditSubServiceContent() {
               ? s.brandPartnerIds
               : [],
             features: Array.isArray(s.features) ? s.features : (Array.isArray(s.scopeOfWork) ? s.scopeOfWork : []),
+            keyActionsSubtitle:
+              (s.sectors as any)?.keyActionsSubtitle ??
+              s.keyActionsSubtitle ??
+              DEFAULT_KEY_ACTIONS_SUBTITLE,
+            keyActions: normalizeKeyActions(
+              (s.sectors as any)?.keyActions ?? s.keyActions
+            ),
             faqs: Array.isArray(s.faqs) ? s.faqs : [],
             problems: Array.isArray(s.problems) ? s.problems : [],
             solutions: Array.isArray(s.solutions) ? s.solutions : [],
@@ -406,6 +421,8 @@ function EditSubServiceContent() {
           caption: formData.sliderSlides[idx]?.caption || "",
         })),
         brandPartnerIds: formData.brandPartnerIds,
+        keyActionsSubtitle: formData.keyActionsSubtitle.trim() || DEFAULT_KEY_ACTIONS_SUBTITLE,
+        keyActions: formData.keyActions,
       },
     };
 
@@ -800,6 +817,18 @@ function EditSubServiceContent() {
               </button>
             </div>
           </div>
+
+          {/* Card: Key Actions Section Control */}
+          <SubServiceKeyActionsEditor
+            subtitle={formData.keyActionsSubtitle}
+            onSubtitleChange={(val) =>
+              setFormData((prev) => ({ ...prev, keyActionsSubtitle: val }))
+            }
+            actions={formData.keyActions}
+            onActionsChange={(nextActions) =>
+              setFormData((prev) => ({ ...prev, keyActions: nextActions }))
+            }
+          />
 
           {/* Card: Technical Clarifications & FAQs */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-md space-y-4">

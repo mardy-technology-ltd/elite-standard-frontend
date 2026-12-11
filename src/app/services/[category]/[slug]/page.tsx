@@ -384,12 +384,17 @@ async function getDetailPageData(slug: string, category?: string): Promise<
         id: dbService.id,
         slug: dbService.slug,
         title: dbService.title,
+        subtitle: dbService.subtitle || undefined,
         shortDesc: dbService.shortDescription || dbService.subtitle || "",
         fullDesc: dbService.fullDescription || dbService.shortDescription || "",
         features: Array.isArray(dbService.scopeOfWork) ? (dbService.scopeOfWork as string[]) : [],
         image: dbService.bannerImage || parentFlagship?.bannerImage || "/images/company-info.png",
         sliderSlides: Array.isArray((dbService.sectors as any)?.sliderSlides)
           ? (dbService.sectors as any).sliderSlides
+          : undefined,
+        keyActionsSubtitle: (dbService.sectors as any)?.keyActionsSubtitle,
+        keyActions: Array.isArray((dbService.sectors as any)?.keyActions)
+          ? (dbService.sectors as any).keyActions
           : undefined,
         brandLogos: resolvedSubBrands,
       };

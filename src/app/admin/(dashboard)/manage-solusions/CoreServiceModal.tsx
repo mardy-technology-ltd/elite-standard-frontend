@@ -19,6 +19,7 @@ import {
   FaHandshake,
 } from "react-icons/fa";
 import BrandLogosEditor, { prefetchBrandPartners } from "@/components/admin/BrandLogosEditor";
+import { KeyActionItem } from "@/lib/mockData";
 
 export interface NestedSubServiceDraft {
   id: string;
@@ -30,6 +31,8 @@ export interface NestedSubServiceDraft {
   features: string[];
   image: string;
   sliderImages?: string[];
+  keyActionsSubtitle?: string;
+  keyActions?: KeyActionItem[];
   problems?: string[];
   solutions?: string[];
   faqs?: Array<{ question: string; answer: string }>;

@@ -16,6 +16,12 @@ import {
 } from "react-icons/fa";
 import { NestedSubServiceDraft } from "./CoreServiceModal";
 import BrandLogosEditor, { prefetchBrandPartners } from "@/components/admin/BrandLogosEditor";
+import SubServiceKeyActionsEditor from "@/components/admin/SubServiceKeyActionsEditor";
+import {
+  KeyActionItem,
+  DEFAULT_KEY_ACTIONS_SUBTITLE,
+  normalizeKeyActions,
+} from "@/lib/mockData";
 
 export interface CoreOptionItem {
   id: string;
@@ -48,6 +54,8 @@ export interface SubServiceModalInitial {
   faqs?: Array<{ question: string; answer: string }>;
   compliance?: string[];
   brandPartnerIds?: string[];
+  keyActionsSubtitle?: string;
+  keyActions?: KeyActionItem[];
 }
 
 interface SubServiceModalProps {
@@ -125,6 +133,12 @@ export default function SubServiceModal({
   );
   const [newSlideUrl, setNewSlideUrl] = useState("");
   const [brandPartnerIds, setBrandPartnerIds] = useState<string[]>(initialData?.brandPartnerIds || []);
+  const [keyActionsSubtitle, setKeyActionsSubtitle] = useState<string>(
+    initialData?.keyActionsSubtitle ?? DEFAULT_KEY_ACTIONS_SUBTITLE
+  );
+  const [keyActions, setKeyActions] = useState<KeyActionItem[]>(() =>
+    normalizeKeyActions(initialData?.keyActions)
+  );
 
   // Tab 3: Solutions We Cover, Pain Points & Turnkey Solutions
   const [featuresText, setFeaturesText] = useState(
@@ -259,9 +273,13 @@ export default function SubServiceModal({
         .split(",")
         .map((c) => c.trim())
         .filter(Boolean),
+      keyActionsSubtitle: keyActionsSubtitle.trim() || DEFAULT_KEY_ACTIONS_SUBTITLE,
+      keyActions,
       brandPartnerIds,
       sectors: {
         brandPartnerIds,
+        keyActionsSubtitle: keyActionsSubtitle.trim() || DEFAULT_KEY_ACTIONS_SUBTITLE,
+        keyActions,
       },
     };
 
@@ -459,6 +477,13 @@ export default function SubServiceModal({
                   className="bg-[#111B2E] border border-white/[0.08] focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-white focus:outline-none resize-none"
                 />
               </div>
+
+              <SubServiceKeyActionsEditor
+                subtitle={keyActionsSubtitle}
+                onSubtitleChange={setKeyActionsSubtitle}
+                actions={keyActions}
+                onActionsChange={setKeyActions}
+              />
             </div>
           )}
 
@@ -626,6 +651,13 @@ export default function SubServiceModal({
                   />
                 </div>
               </div>
+
+              <SubServiceKeyActionsEditor
+                subtitle={keyActionsSubtitle}
+                onSubtitleChange={setKeyActionsSubtitle}
+                actions={keyActions}
+                onActionsChange={setKeyActions}
+              />
             </div>
           )}
 
@@ -693,6 +725,13 @@ export default function SubServiceModal({
                   </div>
                 ))}
               </div>
+
+              <SubServiceKeyActionsEditor
+                subtitle={keyActionsSubtitle}
+                onSubtitleChange={setKeyActionsSubtitle}
+                actions={keyActions}
+                onActionsChange={setKeyActions}
+              />
             </div>
           )}
 

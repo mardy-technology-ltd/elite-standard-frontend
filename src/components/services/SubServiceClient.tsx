@@ -7,10 +7,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { motion, AnimatePresence } from "framer-motion";
-import { ServiceItem, SubServiceDetail } from "@/lib/mockData";
+import {
+  ServiceItem,
+  SubServiceDetail,
+  DEFAULT_KEY_ACTIONS_SUBTITLE,
+  normalizeKeyActions,
+} from "@/lib/mockData";
 import ServiceBrandLogos from "./ServiceBrandLogos";
 import {
-  FaArrowLeft,
   FaCheck,
   FaCheckCircle,
   FaFilePdf,
@@ -150,39 +154,22 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
     );
   };
 
-  // 6 Key Actions (Framework actions)
-  const sixKeyActions = [
-    {
-      step: "01",
-      title: "Designing",
-      desc: "Site, roof and load assessment.",
-    },
-    {
-      step: "02",
-      title: "Supplying",
-      desc: "System sizing, single line diagram and drawings.",
-    },
-    {
-      step: "03",
-      title: "Installing",
-      desc: "Inverters, panels, batteries and control panels.",
-    },
-    {
-      step: "04",
-      title: "Commissioning",
-      desc: "Mounting, wiring and panel installation.",
-    },
-    {
-      step: "05",
-      title: "Maintaining",
-      desc: "Testing, grid synchronisation and handover.",
-    },
-    {
-      step: "06",
-      title: "Servicing",
-      desc: "Maintenance, monitoring and support.",
-    },
-  ];
+  // Admin-configured Key Actions (filtered to ticked/enabled actions only)
+  const visibleKeyActions = React.useMemo(() => {
+    const rawActions = sub.keyActions ?? (sub as any)?.sectors?.keyActions;
+    return normalizeKeyActions(rawActions)
+      .filter((a) => a.enabled)
+      .map((a, idx) => ({
+        step: String(idx + 1).padStart(2, "0"),
+        title: a.title,
+        desc: a.desc,
+      }));
+  }, [sub]);
+
+  const keyActionsSubtitle =
+    sub.keyActionsSubtitle?.trim() ||
+    (sub as any)?.sectors?.keyActionsSubtitle?.trim() ||
+    DEFAULT_KEY_ACTIONS_SUBTITLE;
 
   // Build slides list: custom sliderImages (+ optional custom captions/titles) > fallback defaults > single image
   const slides: SubServiceSlide[] = React.useMemo(() => {
@@ -324,17 +311,9 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
         <div className="absolute inset-0 bg-gradient-to-t from-slate-50 via-brand-950/85 to-brand-950 pointer-events-none" />
 
         <div className="relative z-10 max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12">
-          {/* Breadcrumbs & Back Link */}
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-            <Link
-              href={`/services/${service.category}/${service.slug}`}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white text-xs font-semibold backdrop-blur-md border border-white/10 transition-all active:scale-95"
-            >
-              <FaArrowLeft className="text-[10px]" />
-              <span>Back to {service.title}</span>
-            </Link>
-
-            <nav className="flex items-center gap-2 text-xs text-slate-400 font-medium">
+          {/* Breadcrumbs */}
+          <div className="mb-6">
+            <nav className="flex flex-wrap items-center gap-2 text-xs text-slate-400 font-medium">
               <Link href="/" className="hover:text-white transition-colors">
                 Home
               </Link>
@@ -585,36 +564,38 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
           </div>
         </div>
 
-        {/* SECTION B: Our 6 key actions */}
-        <div className="mb-6">
+        {/* SECTION B: Key actions (only admin-enabled actions) */}
+        {visibleKeyActions.length > 0 && (
           <div className="mb-6">
-            <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-brand-950">
-              Our 6 key actions
-            </h2>
-            <p className="text-slate-500 text-sm mt-1">
-              From first survey to long-term service.
-            </p>
-          </div>
+            <div className="mb-6">
+              <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-brand-950">
+                Our {visibleKeyActions.length} key action{visibleKeyActions.length === 1 ? "" : "s"}
+              </h2>
+              <p className="text-slate-500 text-sm mt-1">
+                {keyActionsSubtitle}
+              </p>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {sixKeyActions.map((action, idx) => (
-              <div
-                key={idx}
-                className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/90 shadow-sm hover:shadow-md hover:border-blue-200 transition-all flex flex-col justify-start"
-              >
-                <span className="text-blue-600 font-extrabold text-sm mb-2.5 tracking-wider">
-                  {action.step}
-                </span>
-                <h3 className="font-heading font-extrabold text-brand-950 text-lg mb-2">
-                  {action.title}
-                </h3>
-                <p className="text-slate-500 text-sm leading-relaxed">
-                  {action.desc}
-                </p>
-              </div>
-            ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {visibleKeyActions.map((action, idx) => (
+                <div
+                  key={idx}
+                  className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/90 shadow-sm hover:shadow-md hover:border-blue-200 transition-all flex flex-col justify-start"
+                >
+                  <span className="text-blue-600 font-extrabold text-sm mb-2.5 tracking-wider">
+                    {action.step}
+                  </span>
+                  <h3 className="font-heading font-extrabold text-brand-950 text-lg mb-2">
+                    {action.title}
+                  </h3>
+                  <p className="text-slate-500 text-sm leading-relaxed">
+                    {action.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* ============================================================== */}
@@ -1054,45 +1035,47 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
                   </div>
 
                   {/* Required Engineering Actions (Tick Marks) */}
-                  <div className="flex flex-col gap-2 pt-1 pb-1">
-                    <div className="flex items-center justify-between">
-                      <label className="font-bold text-slate-700 text-xs">
-                        Required Key Actions (Select to customize scope):
-                      </label>
-                      <span className="text-[11px] font-semibold text-blue-600">
-                        {selectedActions.length} of {sixKeyActions.length} selected
-                      </span>
-                    </div>
+                  {visibleKeyActions.length > 0 && (
+                    <div className="flex flex-col gap-2 pt-1 pb-1">
+                      <div className="flex items-center justify-between">
+                        <label className="font-bold text-slate-700 text-xs">
+                          Required Key Actions (Select to customize scope):
+                        </label>
+                        <span className="text-[11px] font-semibold text-blue-600">
+                          {selectedActions.length} of {visibleKeyActions.length} selected
+                        </span>
+                      </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {sixKeyActions.map((action, idx) => {
-                        const isChecked = selectedActions.includes(action.title);
-                        return (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => toggleAction(action.title)}
-                            className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
-                              isChecked
-                                ? "bg-blue-50/80 border-blue-500/80 text-blue-950 font-bold shadow-xs"
-                                : "bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300"
-                            }`}
-                          >
-                            <div
-                              className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 transition-colors ${
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {visibleKeyActions.map((action, idx) => {
+                          const isChecked = selectedActions.includes(action.title);
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => toggleAction(action.title)}
+                              className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
                                 isChecked
-                                  ? "bg-blue-600 text-white"
-                                  : "border border-slate-300 bg-white"
+                                  ? "bg-blue-50/80 border-blue-500/80 text-blue-950 font-bold shadow-xs"
+                                  : "bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300"
                               }`}
                             >
-                              {isChecked && <FaCheck className="text-[9px]" />}
-                            </div>
-                            <span className="text-xs truncate">{action.title}</span>
-                          </button>
-                        );
-                      })}
+                              <div
+                                className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 transition-colors ${
+                                  isChecked
+                                    ? "bg-blue-600 text-white"
+                                    : "border border-slate-300 bg-white"
+                                }`}
+                              >
+                                {isChecked && <FaCheck className="text-[9px]" />}
+                              </div>
+                              <span className="text-xs truncate">{action.title}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Message */}
                   <div className="flex flex-col gap-1.5">

@@ -74,6 +74,7 @@ async function getSubServiceData(parentSlug: string, subSlug: string, category?:
         id: dbSubService.id,
         slug: dbSubService.slug,
         title: dbSubService.title,
+        subtitle: dbSubService.subtitle || undefined,
         shortDesc: dbSubService.shortDescription || dbSubService.subtitle || "",
         fullDesc: dbSubService.fullDescription || dbSubService.shortDescription || "",
         features: Array.isArray(dbSubService.scopeOfWork) ? (dbSubService.scopeOfWork as string[]) : [],
@@ -81,6 +82,10 @@ async function getSubServiceData(parentSlug: string, subSlug: string, category?:
         sliderImages,
         sliderSlides: Array.isArray((dbSubService.sectors as any)?.sliderSlides)
           ? (dbSubService.sectors as any).sliderSlides
+          : undefined,
+        keyActionsSubtitle: (dbSubService.sectors as any)?.keyActionsSubtitle,
+        keyActions: Array.isArray((dbSubService.sectors as any)?.keyActions)
+          ? (dbSubService.sectors as any).keyActions
           : undefined,
         brandLogos: resolvedSubBrands,
       };
@@ -226,9 +231,21 @@ async function getSubServiceData(parentSlug: string, subSlug: string, category?:
 
         const enhancedSub: SubServiceDetail = {
           ...foundSub,
+          subtitle: standaloneSub?.subtitle || foundSub.subtitle,
           features: effectiveFeatures,
           sliderImages: effectiveSlider,
           sliderSlides: effectiveSliderSlides,
+          keyActionsSubtitle:
+            (standaloneSub?.sectors as any)?.keyActionsSubtitle ??
+            (foundSub.sectors as any)?.keyActionsSubtitle ??
+            foundSub.keyActionsSubtitle,
+          keyActions: Array.isArray((standaloneSub?.sectors as any)?.keyActions)
+            ? (standaloneSub!.sectors as any).keyActions
+            : Array.isArray((foundSub.sectors as any)?.keyActions)
+            ? (foundSub.sectors as any).keyActions
+            : Array.isArray(foundSub.keyActions)
+            ? foundSub.keyActions
+            : undefined,
           brandLogos: effectiveBrandLogos,
           image: standaloneSub?.bannerImage || foundSub.image,
           shortDesc: standaloneSub?.shortDescription || foundSub.shortDesc,

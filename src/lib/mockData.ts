@@ -14,10 +14,53 @@ export interface BrandLogoItem {
   monogram?: string | null;
 }
 
+export interface KeyActionItem {
+  id: string;
+  title: string;
+  desc: string;
+  enabled: boolean;
+}
+
+export const DEFAULT_KEY_ACTIONS_SUBTITLE = "From first survey to long-term service.";
+
+export const DEFAULT_SUB_KEY_ACTIONS: KeyActionItem[] = [
+  { id: "designing", title: "Designing", desc: "Site, roof and load assessment.", enabled: true },
+  { id: "supplying", title: "Supplying", desc: "System sizing, single line diagram and drawings.", enabled: true },
+  { id: "installing", title: "Installing", desc: "Inverters, panels, batteries and control panels.", enabled: true },
+  { id: "commissioning", title: "Commissioning", desc: "Mounting, wiring and panel installation.", enabled: true },
+  { id: "maintaining", title: "Maintaining", desc: "Testing, grid synchronisation and handover.", enabled: true },
+  { id: "servicing", title: "Servicing", desc: "Maintenance, monitoring and support.", enabled: true },
+];
+
+export function normalizeKeyActions(raw?: any): KeyActionItem[] {
+  if (!Array.isArray(raw)) {
+    return DEFAULT_SUB_KEY_ACTIONS.map((item) => ({ ...item }));
+  }
+
+  return DEFAULT_SUB_KEY_ACTIONS.map((def) => {
+    const match = raw.find(
+      (item: any) =>
+        item &&
+        ((item.id && String(item.id).toLowerCase() === def.id) ||
+          (item.title && String(item.title).toLowerCase() === def.title.toLowerCase()))
+    );
+    if (!match) {
+      return { ...def, enabled: false };
+    }
+    return {
+      id: def.id,
+      title: match.title?.trim() || def.title,
+      desc: typeof match.desc === "string" ? match.desc : def.desc,
+      enabled: typeof match.enabled === "boolean" ? match.enabled : true,
+    };
+  });
+}
+
 export interface SubServiceDetail {
   id: string;
   slug: string;
   title: string;
+  subtitle?: string;
   shortDesc: string;
   fullDesc: string;
   features: string[];
@@ -29,6 +72,8 @@ export interface SubServiceDetail {
     title?: string;
     caption?: string;
   }>;
+  keyActionsSubtitle?: string;
+  keyActions?: KeyActionItem[];
   brandPartnerIds?: string[];
   brandLogos?: BrandLogoItem[];
   packages?: PackageItem[];

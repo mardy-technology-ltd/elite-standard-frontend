@@ -77,6 +77,8 @@ export async function GET(
             sliderImages,
             features: Array.isArray(found.features) ? found.features : [],
             scopeOfWork: Array.isArray(found.features) ? found.features : [],
+            keyActionsSubtitle: found.keyActionsSubtitle ?? found.sectors?.keyActionsSubtitle,
+            keyActions: Array.isArray(found.keyActions) ? found.keyActions : found.sectors?.keyActions,
             faqs: Array.isArray(found.faqs) ? found.faqs : (Array.isArray(flagship.faqs) ? flagship.faqs : []),
             problems: Array.isArray(found.problems) ? found.problems : (Array.isArray(flagship.problems) ? flagship.problems : []),
             solutions: Array.isArray(found.solutions) ? found.solutions : (Array.isArray(flagship.solutions) ? flagship.solutions : []),
@@ -183,9 +185,18 @@ export async function PUT(
               return {
                 ...sub,
                 title: body.title?.trim() || existingDedicated.title,
+                subtitle: body.subtitle ?? sub.subtitle,
+                shortDesc: body.shortDescription ?? sub.shortDesc,
+                fullDesc: body.fullDescription ?? sub.fullDesc,
                 image: bannerImage,
                 sliderImages,
                 features: Array.isArray(body.features) ? body.features : sub.features,
+                keyActionsSubtitle: body.keyActionsSubtitle ?? body.sectors?.keyActionsSubtitle ?? sub.keyActionsSubtitle,
+                keyActions: Array.isArray(body.keyActions)
+                  ? body.keyActions
+                  : Array.isArray(body.sectors?.keyActions)
+                  ? body.sectors.keyActions
+                  : sub.keyActions,
                 faqs: Array.isArray(body.faqs) ? body.faqs : sub.faqs,
                 problems: Array.isArray(body.problems) ? body.problems : sub.problems,
                 solutions: Array.isArray(body.solutions) ? body.solutions : sub.solutions,
@@ -240,6 +251,12 @@ export async function PUT(
             image: bannerImage || sub.image,
             sliderImages: sliderImages.length > 0 ? sliderImages : (sub.image ? [sub.image] : []),
             features: Array.isArray(body.features) ? body.features : sub.features,
+            keyActionsSubtitle: body.keyActionsSubtitle ?? body.sectors?.keyActionsSubtitle ?? sub.keyActionsSubtitle,
+            keyActions: Array.isArray(body.keyActions)
+              ? body.keyActions
+              : Array.isArray(body.sectors?.keyActions)
+              ? body.sectors.keyActions
+              : sub.keyActions,
             faqs: Array.isArray(body.faqs) ? body.faqs : sub.faqs,
             problems: Array.isArray(body.problems) ? body.problems : sub.problems,
             solutions: Array.isArray(body.solutions) ? body.solutions : sub.solutions,
