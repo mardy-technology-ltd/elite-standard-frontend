@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import {
   FaTimes,
-  FaUpload,
   FaPlus,
   FaTrashAlt,
   FaSave,
@@ -17,6 +16,7 @@ import {
 import { NestedSubServiceDraft } from "./CoreServiceModal";
 import BrandLogosEditor, { prefetchBrandPartners } from "@/components/admin/BrandLogosEditor";
 import SubServiceKeyActionsEditor from "@/components/admin/SubServiceKeyActionsEditor";
+import ImageDropzone from "@/components/admin/ImageDropzone";
 import {
   KeyActionItem,
   DEFAULT_KEY_ACTIONS_SUBTITLE,
@@ -89,12 +89,7 @@ export default function SubServiceModal({
     prefetchBrandPartners();
   }, []);
   const [saving, setSaving] = useState(false);
-  const [uploadingBanner, setUploadingBanner] = useState(false);
-  const [uploadingSlide, setUploadingSlide] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const bannerInputRef = useRef<HTMLInputElement>(null);
-  const slideInputRef = useRef<HTMLInputElement>(null);
 
   const initialParent =
     coreOptions.find((c) => c.slug === (initialData?.parentCoreSlug || defaultParentSlug)) ||
@@ -179,48 +174,6 @@ export default function SubServiceModal({
           },
         ]
   );
-
-  const uploadFile = async (file: File): Promise<string> => {
-    const body = new FormData();
-    body.append("file", file);
-    const res = await fetch("/api/admin/upload", { method: "POST", body });
-    const data = await res.json();
-    if (!res.ok || !data.url) {
-      throw new Error(data.error || "Image upload failed");
-    }
-    return data.url;
-  };
-
-  const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingBanner(true);
-    try {
-      const url = await uploadFile(file);
-      setBannerImage(url);
-      if (sliderImages.length === 0) setSliderImages([url]);
-    } catch (err: any) {
-      setErrorMsg(err.message);
-    } finally {
-      setUploadingBanner(false);
-      if (bannerInputRef.current) bannerInputRef.current.value = "";
-    }
-  };
-
-  const handleSlideUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingSlide(true);
-    try {
-      const url = await uploadFile(file);
-      setSliderImages((prev) => [...prev, url]);
-    } catch (err: any) {
-      setErrorMsg(err.message);
-    } finally {
-      setUploadingSlide(false);
-      if (slideInputRef.current) slideInputRef.current.value = "";
-    }
-  };
 
   const handleAddSlideUrl = () => {
     if (!newSlideUrl.trim()) return;
@@ -493,66 +446,49 @@ export default function SubServiceModal({
               {/* Primary Banner */}
               <div className="p-4 rounded-2xl bg-[#111B2E] border border-white/[0.08] space-y-3">
                 <label className="font-bold text-slate-200 block">Primary Thumbnail / Hero Image</label>
-                <div className="flex flex-wrap gap-2">
-                  <input
-                    type="text"
-                    value={bannerImage}
-                    onChange={(e) => setBannerImage(e.target.value)}
-                    placeholder="https://images.unsplash.com/... or /uploads/..."
-                    className="flex-1 min-w-[220px] bg-[#0B1221] border border-white/[0.08] rounded-xl px-3.5 py-2 text-xs text-white focus:border-blue-500 focus:outline-none"
-                  />
-                  <input
-                    ref={bannerInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleBannerUpload}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => bannerInputRef.current?.click()}
-                    disabled={uploadingBanner}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
-                  >
-                    <FaUpload />
-                    <span>{uploadingBanner ? "Uploading..." : "Upload Image"}</span>
-                  </button>
-                </div>
+                <ImageDropzone
+                  compact
+                  title="Drag & drop hero / thumbnail image, or click to upload"
+                  onUploaded={(urls) => {
+                    const url = urls[0];
+                    if (!url) return;
+                    setBannerImage(url);
+                    if (sliderImages.length === 0) setSliderImages([url]);
+                  }}
+                />
+                <input
+                  type="text"
+                  value={bannerImage}
+                  onChange={(e) => setBannerImage(e.target.value)}
+                  placeholder="Or paste image URL: https://images.unsplash.com/... or /uploads/..."
+                  className="w-full bg-[#0B1221] border border-white/[0.08] rounded-xl px-3.5 py-2 text-xs text-white focus:border-blue-500 focus:outline-none"
+                />
                 {bannerImage && (
-                  <div className="relative h-44 w-full rounded-xl overflow-hidden border border-white/[0.08]">
-                    <Image src={bannerImage} alt="Banner Preview" fill className="object-cover" />
+                  <div className="relative h-44 w-full rounded-xl overflow-hidden border border-white/[0.08] bg-slate-950">
+                    <Image src={bannerImage} alt="Banner Preview" fill unoptimized className="object-cover" />
                   </div>
                 )}
               </div>
 
               {/* Multi-Image Slider Showcase */}
               <div className="p-4 rounded-2xl bg-[#111B2E] border border-white/[0.08] space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <label className="font-bold text-slate-200 block">
-                      Showcase Slider Images ({sliderImages.length} Slides)
-                    </label>
-                    <p className="text-[11px] text-slate-400">
-                      Photos shown in the interactive Engineering Deployment slider on the page.
-                    </p>
-                  </div>
-                  <input
-                    ref={slideInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleSlideUpload}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => slideInputRef.current?.click()}
-                    disabled={uploadingSlide}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
-                  >
-                    <FaUpload />
-                    <span>{uploadingSlide ? "Uploading..." : "+ Upload Slide"}</span>
-                  </button>
+                <div>
+                  <label className="font-bold text-slate-200 block">
+                    Showcase Slider Images ({sliderImages.length} Slides)
+                  </label>
+                  <p className="text-[11px] text-slate-400">
+                    Photos shown in the interactive Engineering Deployment slider on the page.
+                  </p>
                 </div>
+
+                <ImageDropzone
+                  multiple
+                  compact
+                  title="Drag & drop multiple slider images, or click to select"
+                  onUploaded={(urls) => {
+                    setSliderImages((prev) => [...prev, ...urls]);
+                  }}
+                />
 
                 <div className="flex gap-2">
                   <input
@@ -578,7 +514,7 @@ export default function SubServiceModal({
                         key={sIdx}
                         className="relative h-28 rounded-xl overflow-hidden border border-white/[0.1] group bg-slate-950"
                       >
-                        <Image src={imgUrl} alt={`Slide ${sIdx + 1}`} fill className="object-cover" />
+                        <Image src={imgUrl} alt={`Slide ${sIdx + 1}`} fill unoptimized className="object-cover" />
                         <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-mono text-white">
                           #{sIdx + 1}
                         </span>

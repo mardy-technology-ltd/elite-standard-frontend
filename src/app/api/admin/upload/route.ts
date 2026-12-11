@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { writeFile } from 'fs/promises';
+import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
 import { getSessionAdmin } from '@/lib/auth';
+import { resolveImageExtension, validateImageFile } from '@/lib/imageUpload';
 
 export async function POST(req: Request) {
   const admin = await getSessionAdmin();
@@ -17,18 +18,31 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
 
+    const validationError = validateImageFile({
+      name: file.name,
+      type: file.type,
+      size: file.size,
+    });
+    if (validationError) {
+      return NextResponse.json({ error: validationError }, { status: 400 });
+    }
+
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
     // Clean filename and ensure uniqueness
-    const ext = path.extname(file.name) || '.jpg';
-    const cleanBase = path
-      .basename(file.name, ext)
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]/g, '-');
+    const rawExt = path.extname(file.name);
+    const ext = resolveImageExtension(file.name, file.type) || '.jpg';
+    const cleanBase =
+      path
+        .basename(file.name, rawExt)
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, '-')
+        .replace(/^-+|-+$/g, '') || 'image';
     const filename = `${cleanBase}-${Date.now()}${ext}`;
 
     const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'products');
+    await mkdir(uploadDir, { recursive: true });
     const filePath = path.join(uploadDir, filename);
 
     await writeFile(filePath, buffer);

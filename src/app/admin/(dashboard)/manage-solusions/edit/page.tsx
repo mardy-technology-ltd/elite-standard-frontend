@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useRef, Suspense } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import BrandLogosEditor from "@/components/admin/BrandLogosEditor";
 import SubServiceKeyActionsEditor from "@/components/admin/SubServiceKeyActionsEditor";
+import ImageDropzone from "@/components/admin/ImageDropzone";
 import {
   KeyActionItem,
   DEFAULT_KEY_ACTIONS_SUBTITLE,
@@ -14,7 +15,6 @@ import {
 import {
   FaArrowLeft,
   FaSave,
-  FaUpload,
   FaPlus,
   FaTrash,
   FaCheckCircle,
@@ -31,10 +31,7 @@ function EditSubServiceContent() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [formData, setFormData] = useState({
     id: "",
@@ -160,54 +157,23 @@ function EditSubServiceContent() {
     fetchSubService();
   }, [id, parentParam]);
 
-  const handleMultipleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    setUploading(true);
-    try {
-      const uploadedUrls: string[] = [];
-
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const body = new FormData();
-        body.append("file", file);
-
-        const res = await fetch("/api/admin/upload", {
-          method: "POST",
-          body,
-        });
-
-        const data = await res.json();
-        if (data.url) {
-          uploadedUrls.push(data.url);
-        }
-      }
-
-      if (uploadedUrls.length > 0) {
-        setFormData((prev) => {
-          const combined = [...prev.sliderImages, ...uploadedUrls];
-          const newSlides = uploadedUrls.map((url) => ({
-            image: url,
-            badge: "",
-            title: "",
-            caption: "",
-          }));
-          return {
-            ...prev,
-            sliderImages: combined,
-            sliderSlides: [...prev.sliderSlides, ...newSlides],
-            bannerImage: prev.bannerImage || combined[0],
-          };
-        });
-      }
-    } catch (err) {
-      console.error("Upload error:", err);
-      alert("Failed to upload some images. Please try again.");
-    } finally {
-      setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
+  const handleUploadedGalleryImages = (uploadedUrls: string[]) => {
+    if (uploadedUrls.length === 0) return;
+    setFormData((prev) => {
+      const combined = [...prev.sliderImages, ...uploadedUrls];
+      const newSlides = uploadedUrls.map((url) => ({
+        image: url,
+        badge: "",
+        title: "",
+        caption: "",
+      }));
+      return {
+        ...prev,
+        sliderImages: combined,
+        sliderSlides: [...prev.sliderSlides, ...newSlides],
+        bannerImage: prev.bannerImage || combined[0],
+      };
+    });
   };
 
   const handleAddImageUrl = () => {
@@ -1080,21 +1046,12 @@ function EditSubServiceContent() {
               </span>
             </div>
 
-            {/* Upload Buttons */}
-            <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                Upload New Images
-              </label>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploading}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all shadow-md shadow-blue-600/20 disabled:opacity-50"
-                >
-                  <FaUpload />
-                  <span>{uploading ? "Uploading Images..." : "+ Add Images From PC"}</span>
-                </button>
+            {/* Upload Dropzone */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-bold text-slate-300">
+                  Upload New Images
+                </label>
                 {formData.sliderImages.length > 0 && (
                   <button
                     type="button"
@@ -1108,20 +1065,18 @@ function EditSubServiceContent() {
                         }));
                       }
                     }}
-                    className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold border border-rose-500/20 transition-all"
+                    className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-semibold border border-rose-500/20 transition-all"
                   >
                     Clear All Images
                   </button>
                 )}
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleMultipleImageUpload}
-                  accept="image/*"
-                  multiple
-                  className="hidden"
-                />
               </div>
+
+              <ImageDropzone
+                multiple
+                title="Drag & drop multiple images here, or click to select from PC"
+                onUploaded={handleUploadedGalleryImages}
+              />
             </div>
 
             {/* Or add Image URL manually */}
@@ -1177,6 +1132,7 @@ function EditSubServiceContent() {
                           src={imgUrl}
                           alt={`Thumbnail ${idx + 1}`}
                           fill
+                          unoptimized
                           className="object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         {isPrimary && (
