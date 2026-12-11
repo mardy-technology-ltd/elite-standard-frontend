@@ -1583,30 +1583,12 @@ function ManageSolutionsDashboard() {
                         <td className="px-5 py-3.5 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
                             <Link
-                              href={`/services/${core.category}/${core.slug}`}
-                              target="_blank"
-                              className="px-2.5 py-1.5 rounded-lg bg-[#111B2E] hover:bg-slate-800 text-slate-300 hover:text-white text-[11px] font-semibold border border-white/[0.08] inline-flex items-center gap-1"
-                              title="Preview live Core Service page"
-                            >
-                              <FaExternalLinkAlt className="text-[9px] text-blue-400" />
-                              <span>Preview</span>
-                            </Link>
-                            <Link
                               href={`/admin/manage-solusions/edit-core?id=${encodeURIComponent(core.isDbBacked ? core.id : core.slug)}`}
                               className="px-2.5 py-1.5 rounded-lg bg-[#111B2E] hover:bg-amber-500/20 text-amber-300 text-[11px] font-semibold border border-amber-500/30 inline-flex items-center gap-1"
                             >
                               <FaEdit className="text-[10px]" />
                               <span>Edit</span>
                             </Link>
-                            <button
-                              type="button"
-                              onClick={() => openAddSubModal(core.slug)}
-                              className="px-2.5 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white text-[11px] font-semibold border border-blue-500/30 inline-flex items-center gap-1 transition-colors"
-                              title="Add Sub-Service under this Core Service"
-                            >
-                              <FaPlus className="text-[9px]" />
-                              <span>Sub</span>
-                            </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteCoreService(core)}
@@ -1819,16 +1801,6 @@ function ManageSolutionsDashboard() {
                     />
 
                     <Link
-                      href={`/solusion/${core.category}/${core.slug}`}
-                      target="_blank"
-                      className="px-2.5 py-1.5 rounded-lg bg-[#111B2E] hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold border border-white/[0.08] flex items-center gap-1"
-                      title="View live Core Service page"
-                    >
-                      <FaExternalLinkAlt className="text-[10px] text-blue-400" />
-                      <span>Preview</span>
-                    </Link>
-
-                    <Link
                       href={`/admin/manage-solusions/edit-core?id=${encodeURIComponent(core.isDbBacked ? core.id : core.slug)}`}
                       className="px-3 py-1.5 rounded-lg bg-[#111B2E] hover:bg-amber-500/20 text-amber-300 text-xs font-semibold border border-amber-500/30 flex items-center gap-1.5"
                       title="Edit full Core Service (PDCP structure)"
@@ -1846,15 +1818,6 @@ function ManageSolutionsDashboard() {
                     >
                       <FaTrashAlt className="text-[10px]" />
                       <span>Delete</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openAddSubModal(core.slug)}
-                      className="px-3 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white text-xs font-semibold border border-blue-500/30 transition-all flex items-center gap-1.5"
-                    >
-                      <FaPlus className="text-[10px]" />
-                      <span>Add Here</span>
                     </button>
 
                     <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">

@@ -4,8 +4,6 @@ import { ServiceItem, SubServiceDetail, servicesData } from "@/lib/mockData";
 import ServiceBanner from "@/components/services/ServiceBanner";
 import ServiceSlider from "@/components/services/ServiceSlider";
 import ServiceSubSpecialties from "@/components/services/ServiceSubSpecialties";
-import ServiceChallenges from "@/components/services/ServiceChallenges";
-import ServiceScope from "@/components/services/ServiceScope";
 import ServiceFaq from "@/components/services/ServiceFaq";
 import ServiceCTA from "@/components/services/ServiceCTA";
 import ServiceRelatedProjects from "@/components/services/ServiceRelatedProjects";
@@ -533,13 +531,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
       {/* 3. Created Services Under this Discipline (Title, Subtitle, Technical Solution, Banner) */}
       <ServiceSubSpecialties service={service} />
 
-      {/* 4. The Challenge (Problems) & Our Solutions */}
-      <ServiceChallenges service={service} />
-
-      {/* 5. Scope of Work */}
-      <ServiceScope service={service} />
-
-      {/* 6. Related Engineering Projects */}
+      {/* 4. Related Engineering Projects */}
       {service.slug !== "wsds" && service.code?.toUpperCase() !== "WSDS" && (
         <ServiceRelatedProjects
           projects={relatedProjects}

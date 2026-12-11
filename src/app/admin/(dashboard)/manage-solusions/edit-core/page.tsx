@@ -14,7 +14,6 @@ import {
   FaArrowDown,
   FaArrowLeft,
   FaArrowUp,
-  FaBuilding,
   FaCheckCircle,
   FaCogs,
   FaExclamationTriangle,
@@ -111,9 +110,6 @@ function EditCoreServiceContent() {
     orderIndex: 0,
   });
 
-  const [newProblemText, setNewProblemText] = useState("");
-  const [newSolutionText, setNewSolutionText] = useState("");
-  const [newScopeText, setNewScopeText] = useState("");
   const [newFaqQuestion, setNewFaqQuestion] = useState("");
   const [newFaqAnswer, setNewFaqAnswer] = useState("");
   const [newSlideUrl, setNewSlideUrl] = useState("");
@@ -211,37 +207,6 @@ function EditCoreServiceContent() {
     void fetchCoreService();
   }, [id]);
 
-  // List helpers (Problems / Solutions / Scope)
-  const addListItem = (
-    field: "problems" | "solutions" | "scopeOfWork",
-    val: string,
-    clearFn: (v: string) => void
-  ) => {
-    const trimmed = val.trim();
-    if (!trimmed) return;
-    setFormData((prev) => ({ ...prev, [field]: [...prev[field], trimmed] }));
-    clearFn("");
-  };
-
-  const updateListItem = (
-    field: "problems" | "solutions" | "scopeOfWork",
-    idx: number,
-    val: string
-  ) => {
-    setFormData((prev) => {
-      const next = [...prev[field]];
-      next[idx] = val;
-      return { ...prev, [field]: next };
-    });
-  };
-
-  const removeListItem = (field: "problems" | "solutions" | "scopeOfWork", idx: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: prev[field].filter((_, i) => i !== idx),
-    }));
-  };
-
   // Gallery Slide helpers
   const appendGalleryUrls = (urls: string[]) => {
     if (urls.length === 0) return;
@@ -286,15 +251,6 @@ function EditCoreServiceContent() {
       return;
     }
 
-    const finalProblems = newProblemText.trim()
-      ? [...formData.problems, newProblemText.trim()]
-      : formData.problems;
-    const finalSolutions = newSolutionText.trim()
-      ? [...formData.solutions, newSolutionText.trim()]
-      : formData.solutions;
-    const finalScope = newScopeText.trim()
-      ? [...formData.scopeOfWork, newScopeText.trim()]
-      : formData.scopeOfWork;
     const finalFaqs =
       newFaqQuestion.trim() && newFaqAnswer.trim()
         ? [
@@ -354,9 +310,9 @@ function EditCoreServiceContent() {
         .split(",")
         .map((c) => c.trim())
         .filter(Boolean),
-      problems: finalProblems.map((p) => p.trim()).filter(Boolean),
-      solutions: finalSolutions.map((s) => s.trim()).filter(Boolean),
-      scopeOfWork: finalScope.map((s) => s.trim()).filter(Boolean),
+      problems: formData.problems.map((p) => p.trim()).filter(Boolean),
+      solutions: formData.solutions.map((s) => s.trim()).filter(Boolean),
+      scopeOfWork: formData.scopeOfWork.map((s) => s.trim()).filter(Boolean),
       subServices: Array.isArray(formData.subServices) ? formData.subServices : [],
       faqs: finalFaqs.filter((f) => f.question.trim() && f.answer.trim()),
       sectors: cleanedSectors,
@@ -450,7 +406,7 @@ function EditCoreServiceContent() {
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Full division configuration: narrative, showcase slider, scope, sectors &amp; partners.
+              Division configuration: general info, showcase slider &amp; technical FAQs.
             </p>
           </div>
         </div>
@@ -663,258 +619,7 @@ function EditCoreServiceContent() {
             </div>
           </div>
 
-          {/* Card 2: Problems & Engineered Solutions */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-md space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-amber-400" />
-                <h3 className="text-sm font-bold text-white">
-                  Industry Problems &amp; Engineered Solutions
-                </h3>
-              </div>
-              <span className="text-[11px] font-mono text-slate-400">
-                {formData.problems.length} Problems / {formData.solutions.length} Solutions
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* Problems */}
-              <div className="space-y-2.5">
-                <label className="block text-xs font-bold text-rose-400 uppercase tracking-wider">
-                  Industry Pain Points
-                </label>
-                <div className="space-y-2">
-                  {formData.problems.map((prob, idx) => (
-                    <div key={idx} className="flex items-center gap-1.5">
-                      <span className="text-rose-400 text-[10px] font-bold">✕</span>
-                      <input
-                        type="text"
-                        value={prob}
-                        onChange={(e) => updateListItem("problems", idx, e.target.value)}
-                        className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-rose-400"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeListItem("problems", idx)}
-                        className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-600/20 text-slate-400 hover:text-rose-400 flex items-center justify-center shrink-0"
-                        title="Remove item"
-                      >
-                        <FaTrash className="text-[9px]" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex items-center gap-1.5 pt-1">
-                  <input
-                    type="text"
-                    value={newProblemText}
-                    onChange={(e) => setNewProblemText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        addListItem("problems", newProblemText, setNewProblemText);
-                      }
-                    }}
-                    placeholder="Add new challenge..."
-                    className="flex-1 px-3 py-1.5 bg-slate-950 border border-dashed border-rose-500/40 rounded-lg text-xs text-white focus:outline-none focus:border-rose-400"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => addListItem("problems", newProblemText, setNewProblemText)}
-                    className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white text-xs font-bold border border-rose-500/30 shrink-0"
-                  >
-                    + Add
-                  </button>
-                </div>
-              </div>
-
-              {/* Solutions */}
-              <div className="space-y-2.5">
-                <label className="block text-xs font-bold text-emerald-400 uppercase tracking-wider">
-                  Engineered Solutions
-                </label>
-                <div className="space-y-2">
-                  {formData.solutions.map((sol, idx) => (
-                    <div key={idx} className="flex items-center gap-1.5">
-                      <span className="text-emerald-400 text-[10px] font-bold">✓</span>
-                      <input
-                        type="text"
-                        value={sol}
-                        onChange={(e) => updateListItem("solutions", idx, e.target.value)}
-                        className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-emerald-400"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeListItem("solutions", idx)}
-                        className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-600/20 text-slate-400 hover:text-rose-400 flex items-center justify-center shrink-0"
-                        title="Remove item"
-                      >
-                        <FaTrash className="text-[9px]" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex items-center gap-1.5 pt-1">
-                  <input
-                    type="text"
-                    value={newSolutionText}
-                    onChange={(e) => setNewSolutionText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        addListItem("solutions", newSolutionText, setNewSolutionText);
-                      }
-                    }}
-                    placeholder="Add engineered solution..."
-                    className="flex-1 px-3 py-1.5 bg-slate-950 border border-dashed border-emerald-500/40 rounded-lg text-xs text-white focus:outline-none focus:border-emerald-400"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => addListItem("solutions", newSolutionText, setNewSolutionText)}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-white text-xs font-bold border border-emerald-500/30 shrink-0"
-                  >
-                    + Add
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Detailed Scope of Work */}
-            <div className="pt-4 border-t border-slate-800 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-blue-400 uppercase tracking-wider">
-                  Detailed Scope of Work Steps
-                </label>
-                <span className="text-[11px] font-mono text-slate-400">
-                  {formData.scopeOfWork.length} steps
-                </span>
-              </div>
-              <div className="space-y-2">
-                {formData.scopeOfWork.map((step, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <span className="text-[11px] font-mono text-blue-400 w-6">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                    <input
-                      type="text"
-                      value={step}
-                      onChange={(e) => updateListItem("scopeOfWork", idx, e.target.value)}
-                      className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-blue-500"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeListItem("scopeOfWork", idx)}
-                      className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-600/20 text-slate-400 hover:text-rose-400 flex items-center justify-center shrink-0"
-                      title="Remove step"
-                    >
-                      <FaTrash className="text-[9px]" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="text"
-                  value={newScopeText}
-                  onChange={(e) => setNewScopeText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addListItem("scopeOfWork", newScopeText, setNewScopeText);
-                    }
-                  }}
-                  placeholder="Add execution scope step..."
-                  className="flex-1 px-3 py-2 bg-slate-950 border border-dashed border-blue-500/40 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => addListItem("scopeOfWork", newScopeText, setNewScopeText)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600 text-blue-400 hover:text-white text-xs font-bold border border-blue-500/30 shrink-0"
-                >
-                  <FaPlus className="text-[10px]" />
-                  <span>Add Step</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 3: Sector Breakdown (Residential, Commercial, Industrial) */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-md space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
-              <FaBuilding className="text-amber-400 text-xs" />
-              <h3 className="text-sm font-bold text-white">
-                Sector Breakdown (Residential, Commercial, Industrial)
-              </h3>
-            </div>
-
-            <div className="space-y-4">
-              {(["residential", "commercial", "industrial"] as const).map((secKey) => (
-                <div
-                  key={secKey}
-                  className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5"
-                >
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400 block">
-                    {secKey} Sector
-                  </span>
-                  <input
-                    type="text"
-                    value={formData.sectors[secKey].title}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        sectors: {
-                          ...prev.sectors,
-                          [secKey]: { ...prev.sectors[secKey], title: e.target.value },
-                        },
-                      }))
-                    }
-                    placeholder={`${secKey} sector title...`}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-amber-400"
-                  />
-                  <textarea
-                    rows={2}
-                    value={formData.sectors[secKey].overview}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        sectors: {
-                          ...prev.sectors,
-                          [secKey]: { ...prev.sectors[secKey], overview: e.target.value },
-                        },
-                      }))
-                    }
-                    placeholder={`${secKey} sector engineering overview...`}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-amber-400 resize-none"
-                  />
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-400 mb-1">
-                      Key Sector Capabilities (1 per line)
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={(formData.sectors[secKey].features || []).join("\n")}
-                      onChange={(e) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          sectors: {
-                            ...prev.sectors,
-                            [secKey]: {
-                              ...prev.sectors[secKey],
-                              features: e.target.value.split("\n"),
-                            },
-                          },
-                        }))
-                      }
-                      placeholder="1 capability per line..."
-                      className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-200 focus:outline-none focus:border-amber-400 resize-none"
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Card 4: Technical Clarifications & FAQs */}
+          {/* Card 2: Technical Clarifications & FAQs */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-md space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
