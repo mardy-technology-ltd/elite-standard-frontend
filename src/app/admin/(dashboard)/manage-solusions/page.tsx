@@ -6,7 +6,6 @@ import Image from "next/image";
 import { servicesData } from "@/lib/mockData";
 import CoreServiceModal, {
   CoreGallerySlide,
-  CoreServiceModalData,
   NestedSubServiceDraft,
 } from "./CoreServiceModal";
 import SubServiceModal, { SubServiceModalInitial } from "./SubServiceModal";
@@ -364,9 +363,8 @@ function ManageSolutionsDashboard() {
   const [togglingKeys, setTogglingKeys] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  // Core Service (PDCP-level) Modal
+  // Core Service (PDCP-level) Create Modal
   const [coreModalOpen, setCoreModalOpen] = useState(false);
-  const [editingCoreData, setEditingCoreData] = useState<CoreServiceModalData | null>(null);
 
   // Delete Confirmation Warning Modal
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<
@@ -848,34 +846,8 @@ function ManageSolutionsDashboard() {
       });
   }, [coreServices, subServiceCards, filteredCards, disabledSlugs, activePillar, statusFilter, searchQuery]);
 
-  // Open Core Service Modal (Add New or Edit Existing PDCP-level Core Service)
+  // Open Core Service Modal (Add New PDCP-level Core Service)
   const openCreateCoreModal = () => {
-    setEditingCoreData(null);
-    setCoreModalOpen(true);
-  };
-
-  const openEditCoreModal = (core: CoreServiceGroup) => {
-    setEditingCoreData({
-      id: core.id,
-      isDbBacked: core.isDbBacked,
-      category: core.category,
-      code: core.code,
-      slug: core.slug,
-      title: core.title,
-      subtitle: core.subtitle,
-      shortDescription: core.shortDescription,
-      fullDescription: core.fullDescription,
-      icon: core.iconName,
-      bannerImage: core.bannerImage,
-      gallery: core.gallery,
-      compliance: core.compliance,
-      problems: core.problems,
-      solutions: core.solutions,
-      scopeOfWork: core.scopeOfWork,
-      subServices: core.rawSubServices,
-      faqs: core.faqs,
-      sectors: core.sectors,
-    });
     setCoreModalOpen(true);
   };
 
@@ -1619,14 +1591,13 @@ function ManageSolutionsDashboard() {
                               <FaExternalLinkAlt className="text-[9px] text-blue-400" />
                               <span>Preview</span>
                             </Link>
-                            <button
-                              type="button"
-                              onClick={() => openEditCoreModal(core)}
+                            <Link
+                              href={`/admin/manage-solusions/edit-core?id=${encodeURIComponent(core.isDbBacked ? core.id : core.slug)}`}
                               className="px-2.5 py-1.5 rounded-lg bg-[#111B2E] hover:bg-amber-500/20 text-amber-300 text-[11px] font-semibold border border-amber-500/30 inline-flex items-center gap-1"
                             >
                               <FaEdit className="text-[10px]" />
                               <span>Edit</span>
-                            </button>
+                            </Link>
                             <button
                               type="button"
                               onClick={() => openAddSubModal(core.slug)}
@@ -1857,15 +1828,14 @@ function ManageSolutionsDashboard() {
                       <span>Preview</span>
                     </Link>
 
-                    <button
-                      type="button"
-                      onClick={() => openEditCoreModal(core)}
+                    <Link
+                      href={`/admin/manage-solusions/edit-core?id=${encodeURIComponent(core.isDbBacked ? core.id : core.slug)}`}
                       className="px-3 py-1.5 rounded-lg bg-[#111B2E] hover:bg-amber-500/20 text-amber-300 text-xs font-semibold border border-amber-500/30 flex items-center gap-1.5"
                       title="Edit full Core Service (PDCP structure)"
                     >
                       <FaEdit className="text-[10px]" />
                       <span>Edit Core</span>
-                    </button>
+                    </Link>
 
                     <button
                       type="button"
@@ -2067,19 +2037,16 @@ function ManageSolutionsDashboard() {
       )}
 
       {/* ============================================================== */}
-      {/* 5. FULL CORE SERVICE MODAL (PDCP STRUCTURE) */}
+      {/* 5. CREATE CORE SERVICE MODAL (PDCP STRUCTURE) */}
       {/* ============================================================== */}
       {coreModalOpen && (
         <CoreServiceModal
-          initialData={editingCoreData}
           defaultCategory={activePillar !== "all" ? activePillar : "electrical"}
           onClose={() => {
             setCoreModalOpen(false);
-            setEditingCoreData(null);
           }}
           onSuccess={async (saved, mode) => {
             setCoreModalOpen(false);
-            setEditingCoreData(null);
             showToast(
               "success",
               mode === "create"

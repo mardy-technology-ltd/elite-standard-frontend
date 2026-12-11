@@ -255,16 +255,24 @@ async function getService(slug: string, category?: string): Promise<ServiceItem 
         return {
           id: primary?.id || `flagship-${cleanKey}`,
           slug: slugLower,
-          code: codeMatch,
-          category: determinedCategory as any,
-          compliance: domainOverview.compliance,
-          title: domainOverview.title,
-          subtitle: domainOverview.subtitle,
-          shortDescription: domainOverview.description,
-          fullDescription: domainOverview.description,
-          icon: primary?.icon || "FaIndustry",
-          bannerImage: domainOverview.bannerImage,
-          gallery: customGallery || ((primary as any)?.gallery as any) || undefined,
+          code: primary?.code || codeMatch,
+          category: (primary?.category || determinedCategory) as any,
+          compliance:
+            primary?.compliance && primary.compliance.length > 0
+              ? primary.compliance
+              : domainOverview.compliance,
+          title: primary?.title || domainOverview.title,
+          subtitle: primary?.subtitle || domainOverview.subtitle,
+          shortDescription: primary?.shortDescription || domainOverview.description,
+          fullDescription: primary?.fullDescription || domainOverview.description,
+          icon: primary?.icon || domainOverview.icon || "FaIndustry",
+          bannerImage: primary?.bannerImage || domainOverview.bannerImage,
+          gallery:
+            customGallery ||
+            (Array.isArray((primary?.sectors as any)?.gallery)
+              ? (primary?.sectors as any).gallery
+              : (primary as any)?.gallery) ||
+            undefined,
           brandLogos: resolvedBrandLogos,
           problems: primary?.problems && primary.problems.length > 0 ? primary.problems : [],
           solutions: primary?.solutions && primary.solutions.length > 0 ? primary.solutions : [],
