@@ -298,211 +298,201 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
   return (
     <main className="min-h-screen bg-slate-50 text-slate-800 pb-24 font-sans">
       {/* ============================================================== */}
-      {/* 1. HERO SECTION WITH AMBIENT GRADIENT & METADATA STRIP */}
+      {/* 1. HERO SECTION: BREADCRUMBS -> SLIDER -> TITLE & GET QUOTE */}
       {/* ============================================================== */}
-      <section className="relative bg-brand-950 text-white pt-24 pb-28 sm:pb-36 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-50 via-brand-950/85 to-brand-950 pointer-events-none" />
-
-        <div className="relative z-10 max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12">
+      <section className="relative bg-brand-950 text-white pt-6 pb-12 sm:pb-16 overflow-hidden">
+        <div className="relative z-10 max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12 space-y-6">
           {/* Breadcrumbs */}
-          <div className="mb-6">
-            <nav className="flex flex-wrap items-center gap-2 text-xs text-slate-400 font-medium">
-              <Link href="/" className="hover:text-white transition-colors">
-                Home
-              </Link>
-              <span>/</span>
-              <span>Services</span>
-              <span>/</span>
-              <span className="capitalize">{service.category}</span>
-              <span>/</span>
-              <Link href={`/services/${service.category}/${service.slug}`} className="hover:text-white transition-colors">
-                {service.code || service.title}
-              </Link>
-              <span>/</span>
-              <span className="text-accent font-bold truncate max-w-[200px] sm:max-w-none">
-                {sub.title}
-              </span>
-            </nav>
-          </div>
+          <nav className="flex flex-wrap items-center gap-2 text-xs text-slate-400 font-medium">
+            <Link href="/" className="hover:text-white transition-colors">
+              Home
+            </Link>
+            <span>/</span>
+            <span>Services</span>
+            <span>/</span>
+            <span className="capitalize">{service.category}</span>
+            <span>/</span>
+            <Link href={`/services/${service.category}/${service.slug}`} className="hover:text-white transition-colors">
+              {service.code || service.title}
+            </Link>
+            <span>/</span>
+            <span className="text-accent font-bold truncate max-w-[200px] sm:max-w-none">
+              {sub.title}
+            </span>
+          </nav>
 
-
-
-          {/* Title & Short Description */}
-          <div className="max-w-4xl">
-            <div>
-              <h1 className="font-heading text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight max-w-4xl drop-shadow-md">
-                {sub.title}
-              </h1>
-              <p className="text-amber-300 font-medium text-sm sm:text-base mt-2">
-                {(sub as any).subtitle ||
-                  (sub.slug === "renewable-energy"
-                    ? "Renewable energy generation and distribution solutions."
-                    : service.subtitle || `${service.title} Engineering Solutions.`)}
-              </p>
-              <p className="text-slate-300 text-sm sm:text-base mt-3 max-w-2xl leading-relaxed">
-                {sub.shortDesc}
-              </p>
-
-              <div className="mt-6 flex flex-wrap items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const formElement = document.getElementById("quote-section");
-                    if (formElement) {
-                      formElement.scrollIntoView({ behavior: "smooth" });
-                    }
-                  }}
-                  className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-brand-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 active:scale-95 transition-all inline-flex items-center gap-2"
+          {/* Slider Image Showcase inside the Blue Hero Background */}
+          <div
+            className="relative bg-slate-950 rounded-3xl border border-white/15 shadow-2xl overflow-hidden"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+          >
+            {/* Active Big Photo Display (Clean Edge-to-Edge Visual) */}
+            <div className="relative h-80 sm:h-[480px] md:h-[560px] lg:h-[600px] w-full overflow-hidden bg-slate-900 group">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeSlideIdx}
+                  initial={{ opacity: 0, scale: 1.03 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.5, ease: "easeOut" }}
+                  className="relative w-full h-full"
                 >
-                  <span>Get Quote</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============================================================== */}
-      {/* 2. DYNAMIC SLIDER IMAGE SHOWCASE (Full Width Container) */}
-      {/* ============================================================== */}
-      <section className="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12 -mt-14 sm:-mt-20 relative z-20">
-        <div
-          className="relative bg-white rounded-3xl border border-slate-200/90 shadow-2xl overflow-hidden"
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-        >
-          {/* Active Big Photo Display (Clean Edge-to-Edge Visual) */}
-          <div className="relative h-80 sm:h-[480px] md:h-[560px] lg:h-[620px] w-full overflow-hidden bg-slate-100 group">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeSlideIdx}
-                initial={{ opacity: 0, scale: 1.03 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
-                className="relative w-full h-full"
-              >
-                <Image
-                  src={currentSlide.image || sub.image || "/images/company-info.png"}
-                  alt={currentSlide.title || sub.title}
-                  fill
-                  className="object-cover cursor-pointer hover:scale-[1.02] transition-transform duration-700"
-                  onClick={() => setIsLightboxOpen(true)}
-                  priority
-                  sizes="(max-width: 1536px) 100vw, 1536px"
-                />
-              </motion.div>
-            </AnimatePresence>
-
-            {/* Subtle Bottom Vignette for Slide Dots */}
-            <div className="absolute inset-x-0 bottom-0 h-28 sm:h-32 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
-
-            {/* Top Bar Floating Badge & Fullscreen Button */}
-            <div className="absolute top-4 sm:top-6 left-4 sm:left-6 right-4 sm:right-6 flex items-center justify-between z-10">
-              <div className="flex items-center gap-2.5 bg-slate-950/75 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/10 shadow-lg">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                <span className="text-xs font-bold text-white tracking-wide">
-                  {service.code || "MEP"} • Engineering Architecture
-                </span>
-                {slides.length > 1 && (
-                  <span className="text-[10px] font-mono font-bold text-amber-400 pl-2 border-l border-white/15">
-                    {activeSlideIdx + 1}/{slides.length}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsLightboxOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-950/75 hover:bg-amber-400 text-slate-200 hover:text-slate-950 text-xs font-bold backdrop-blur-md border border-white/15 transition-all shadow-md active:scale-95"
-                  title="Expand Fullscreen"
-                >
-                  <FaExpand className="text-[10px]" />
-                  <span className="hidden sm:inline">Fullscreen</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Slide Dots (Bottom Right) */}
-            {slides.length > 1 && (
-              <div className="absolute bottom-4 sm:bottom-6 right-4 sm:right-6 z-10 flex items-center gap-2 bg-slate-950/80 backdrop-blur-md px-3 py-2 rounded-full border border-white/10 shadow-lg">
-                {slides.map((_, dotIdx) => (
-                  <button
-                    key={dotIdx}
-                    type="button"
-                    onClick={() => setActiveSlideIdx(dotIdx)}
-                    className={`h-2 rounded-full transition-all ${
-                      dotIdx === activeSlideIdx
-                        ? "w-6 bg-amber-400 shadow-md shadow-amber-400/50"
-                        : "w-2 bg-white/40 hover:bg-white/80"
-                    }`}
-                    title={`Go to slide ${dotIdx + 1}`}
+                  <Image
+                    src={currentSlide.image || sub.image || "/images/company-info.png"}
+                    alt={currentSlide.title || sub.title}
+                    fill
+                    className="object-cover cursor-pointer hover:scale-[1.02] transition-transform duration-700"
+                    onClick={() => setIsLightboxOpen(true)}
+                    priority
+                    sizes="(max-width: 1536px) 100vw, 1536px"
                   />
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Subtle Bottom Vignette for Slide Dots */}
+              <div className="absolute inset-x-0 bottom-0 h-28 sm:h-32 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
+
+              {/* Top Bar Floating Badge & Fullscreen Button */}
+              <div className="absolute top-4 sm:top-6 left-4 sm:left-6 right-4 sm:right-6 flex items-center justify-between z-10">
+                <div className="flex items-center gap-2.5 bg-slate-950/75 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/10 shadow-lg">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                  <span className="text-xs font-bold text-white tracking-wide">
+                    {service.code || "MEP"} • Engineering Architecture
+                  </span>
+                  {slides.length > 1 && (
+                    <span className="text-[10px] font-mono font-bold text-amber-400 pl-2 border-l border-white/15">
+                      {activeSlideIdx + 1}/{slides.length}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsLightboxOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-950/75 hover:bg-amber-400 text-slate-200 hover:text-slate-950 text-xs font-bold backdrop-blur-md border border-white/15 transition-all shadow-md active:scale-95"
+                    title="Expand Fullscreen"
+                  >
+                    <FaExpand className="text-[10px]" />
+                    <span className="hidden sm:inline">Fullscreen</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Slide Dots (Bottom Right) */}
+              {slides.length > 1 && (
+                <div className="absolute bottom-4 sm:bottom-6 right-4 sm:right-6 z-10 flex items-center gap-2 bg-slate-950/80 backdrop-blur-md px-3 py-2 rounded-full border border-white/10 shadow-lg">
+                  {slides.map((_, dotIdx) => (
+                    <button
+                      key={dotIdx}
+                      type="button"
+                      onClick={() => setActiveSlideIdx(dotIdx)}
+                      className={`h-2 rounded-full transition-all ${
+                        dotIdx === activeSlideIdx
+                          ? "w-6 bg-amber-400 shadow-md shadow-amber-400/50"
+                          : "w-2 bg-white/40 hover:bg-white/80"
+                      }`}
+                      title={`Go to slide ${dotIdx + 1}`}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* Slider Navigation Arrows (Left / Right) */}
+              {slides.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={prevSlide}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-950/70 hover:bg-amber-400 text-white hover:text-slate-950 backdrop-blur-md border border-white/15 transition-all flex items-center justify-center shadow-2xl active:scale-95 z-20 opacity-0 group-hover:opacity-100"
+                    aria-label="Previous Slide"
+                  >
+                    <FaChevronLeft className="text-sm" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={nextSlide}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-950/70 hover:bg-amber-400 text-white hover:text-slate-950 backdrop-blur-md border border-white/15 transition-all flex items-center justify-center shadow-2xl active:scale-95 z-20 opacity-0 group-hover:opacity-100"
+                    aria-label="Next Slide"
+                  >
+                    <FaChevronRight className="text-sm" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Minimalist Thumbnail Filmstrip */}
+            {slides.length > 1 && (
+              <div className="px-4 py-3 bg-slate-900/95 border-t border-white/10 flex items-center gap-3 overflow-x-auto scrollbar-thin">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 hidden sm:inline-block pl-1">
+                  Views:
+                </span>
+                {slides.map((item, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveSlideIdx(idx)}
+                    className={`group relative w-24 sm:w-28 h-16 sm:h-18 rounded-xl overflow-hidden shrink-0 border-2 transition-all ${
+                      activeSlideIdx === idx
+                        ? "border-amber-500 scale-[1.03] shadow-md shadow-amber-500/20 ring-2 ring-amber-400/40"
+                        : "border-white/15 opacity-75 hover:opacity-100 hover:border-white/40"
+                    }`}
+                  >
+                    <Image
+                      src={item.image}
+                      alt={item.title || `Thumb ${idx + 1}`}
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <span className="absolute bottom-1 right-1.5 px-1.5 py-0.5 bg-slate-950/90 text-[9px] font-mono font-bold text-white rounded">
+                      0{idx + 1}
+                    </span>
+                  </button>
                 ))}
               </div>
             )}
-
-            {/* Slider Navigation Arrows (Left / Right) */}
-            {slides.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={prevSlide}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-950/70 hover:bg-amber-400 text-white hover:text-slate-950 backdrop-blur-md border border-white/15 transition-all flex items-center justify-center shadow-2xl active:scale-95 z-20 opacity-0 group-hover:opacity-100"
-                  aria-label="Previous Slide"
-                >
-                  <FaChevronLeft className="text-sm" />
-                </button>
-                <button
-                  type="button"
-                  onClick={nextSlide}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-950/70 hover:bg-amber-400 text-white hover:text-slate-950 backdrop-blur-md border border-white/15 transition-all flex items-center justify-center shadow-2xl active:scale-95 z-20 opacity-0 group-hover:opacity-100"
-                  aria-label="Next Slide"
-                >
-                  <FaChevronRight className="text-sm" />
-                </button>
-              </>
-            )}
           </div>
-
-          {/* Minimalist Thumbnail Filmstrip */}
-          {slides.length > 1 && (
-            <div className="px-4 py-3 bg-white border-t border-slate-100 flex items-center gap-3 overflow-x-auto scrollbar-thin">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider shrink-0 hidden sm:inline-block pl-1">
-                Views:
-              </span>
-              {slides.map((item, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setActiveSlideIdx(idx)}
-                  className={`group relative w-24 sm:w-28 h-16 sm:h-18 rounded-xl overflow-hidden shrink-0 border-2 transition-all ${
-                    activeSlideIdx === idx
-                      ? "border-amber-500 scale-[1.03] shadow-md shadow-amber-500/20 ring-2 ring-amber-400/40"
-                      : "border-slate-200 opacity-75 hover:opacity-100 hover:border-slate-400"
-                  }`}
-                >
-                  <Image
-                    src={item.image}
-                    alt={item.title || `Thumb ${idx + 1}`}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <span className="absolute bottom-1 right-1.5 px-1.5 py-0.5 bg-slate-950/90 text-[9px] font-mono font-bold text-white rounded">
-                    0{idx + 1}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       </section>
 
       {/* ============================================================== */}
-      {/* 2.5 SOLUTIONS WE COVER & 6 KEY ACTIONS (User Requested Mockup) */}
+      {/* 2.5 INTRO HEADER, SOLUTIONS WE COVER & KEY ACTIONS */}
       {/* ============================================================== */}
-      <section className="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12 mt-12 sm:mt-16">
+      <section className="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12 mt-10 sm:mt-14">
+        {/* Title, Subtitle, Short Description & Get Quote below Blue Hero */}
+        <div className="mb-12 pb-10 border-b border-slate-200/80">
+          <div className="max-w-4xl">
+            <h1 className="font-heading text-3xl sm:text-4xl md:text-5xl font-extrabold text-brand-950 tracking-tight leading-tight">
+              {sub.title}
+            </h1>
+            <p className="text-amber-600 font-semibold text-sm sm:text-base mt-2">
+              {(sub as any).subtitle ||
+                (sub.slug === "renewable-energy"
+                  ? "Renewable energy generation and distribution solutions."
+                  : service.subtitle || `${service.title} Engineering Solutions.`)}
+            </p>
+            <p className="text-slate-600 text-sm sm:text-base mt-3 max-w-2xl leading-relaxed">
+              {sub.shortDesc}
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() => {
+                  const formElement = document.getElementById("quote-section");
+                  if (formElement) {
+                    formElement.scrollIntoView({ behavior: "smooth" });
+                  }
+                }}
+                className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-brand-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 active:scale-95 transition-all inline-flex items-center gap-2"
+              >
+                <span>Get Quote</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         {/* SECTION A: Solutions we cover */}
         <div className="mb-14">
           <div className="mb-6">
