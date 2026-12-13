@@ -113,18 +113,15 @@ function SubServiceSliderMedia({
       )}
 
       {/* Bottom Title Pill */}
-      <Link
-        href={`/services/${service.category}/${service.slug}/${sub.slug}`}
-        className="absolute bottom-4 left-4 right-4 z-10 flex items-center justify-between"
-      >
+      <div className="absolute bottom-4 left-4 right-4 z-[5] flex items-center justify-between pointer-events-none">
         <span className="bg-brand-900/90 backdrop-blur-md px-3.5 py-1.5 rounded-xl text-xs font-bold text-accent border border-accent/30 shadow-md truncate max-w-[75%]">
           {service.code} / {sub.title}
         </span>
-        <span className="text-[11px] font-bold text-white bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-xl border border-white/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 shrink-0">
+        <span className="text-[11px] font-bold text-white bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-xl border border-white/20 opacity-0 group-hover/card:opacity-100 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 shrink-0">
           <span>Details</span>
           <FaArrowRight className="text-[9px]" />
         </span>
-      </Link>
+      </div>
     </div>
   );
 }
@@ -162,85 +159,90 @@ export default function ServiceSubSpecialties({ service }: ServiceSubSpecialties
 
         {/* Sub-Specialties Stacked Grid */}
         <div className="flex flex-col gap-12">
-          {service.subServices.map((sub: SubServiceDetail, idx: number) => (
-            <motion.div
-              key={sub.id || idx}
-              id={sub.slug}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: idx * 0.1 }}
-              className="scroll-mt-28 bg-white rounded-3xl p-6 sm:p-8 lg:p-10 border border-slate-200/90 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col lg:flex-row gap-8 lg:gap-10 items-center"
-            >
-              {/* Left Column: Details & Features (55% width on desktop) */}
-              <div className="w-full lg:w-[55%] flex flex-col gap-5">
-                <div className="flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-lg bg-brand-900 text-accent font-extrabold text-xs flex items-center justify-center shrink-0">
-                    0{idx + 1}
-                  </span>
-                  <span className="text-xs font-bold uppercase tracking-wider text-brand-800 bg-brand-50 px-3 py-1 rounded-md border border-brand-100">
-                    Solution #{idx + 1}
-                  </span>
-                </div>
+          {service.subServices.map((sub: SubServiceDetail, idx: number) => {
+            const detailHref = `/services/${service.category}/${service.slug}/${sub.slug}`;
+            return (
+              <motion.div
+                key={sub.id || idx}
+                id={sub.slug}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: idx * 0.1 }}
+                className="group/card relative scroll-mt-28 bg-white rounded-3xl p-6 sm:p-8 lg:p-10 border border-slate-200/90 hover:border-blue-300 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col lg:flex-row gap-8 lg:gap-10 items-center cursor-pointer"
+              >
+                {/* Full-Card Stretched Link (covers card & image; Request Quote and slider controls sit above at z-20) */}
+                <Link
+                  href={detailHref}
+                  aria-label={`View ${sub.title}`}
+                  className="absolute inset-0 z-10 rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                />
 
-                {/* 1. Title */}
-                <Link href={`/services/${service.category}/${service.slug}/${sub.slug}`}>
-                  <h3 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-bold text-brand-950 hover:text-accent transition-colors tracking-tight leading-snug">
+                {/* Left Column: Details & Features (55% width on desktop) */}
+                <div className="w-full lg:w-[55%] flex flex-col gap-5">
+                  <div className="flex items-center gap-3">
+                    <span className="w-8 h-8 rounded-lg bg-brand-900 text-accent font-extrabold text-xs flex items-center justify-center shrink-0">
+                      0{idx + 1}
+                    </span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-brand-800 bg-brand-50 px-3 py-1 rounded-md border border-brand-100">
+                      Solution #{idx + 1}
+                    </span>
+                  </div>
+
+                  {/* 1. Title */}
+                  <h3 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-bold text-brand-950 group-hover/card:text-accent transition-colors tracking-tight leading-snug">
                     {sub.title}
                   </h3>
-                </Link>
 
-                {/* 2. Subtitle / Description */}
-                {(sub.shortDesc || sub.fullDesc || (sub as any).subtitle) && (
-                  <p className="text-slate-600 text-sm sm:text-base leading-relaxed font-normal">
-                    {(sub as any).subtitle || sub.shortDesc || sub.fullDesc}
-                  </p>
-                )}
+                  {/* 2. Subtitle / Description */}
+                  {(sub.shortDesc || sub.fullDesc || (sub as any).subtitle) && (
+                    <p className="text-slate-600 text-sm sm:text-base leading-relaxed font-normal">
+                      {(sub as any).subtitle || sub.shortDesc || sub.fullDesc}
+                    </p>
+                  )}
 
-                {/* 3. Technical Solution / Bullet Items */}
-                {Array.isArray(sub.features) && sub.features.length > 0 && (
-                  <div className="pt-2 flex flex-col gap-2.5">
-                    <h4 className="text-xs font-extrabold text-brand-950 uppercase tracking-wider flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-accent" />
-                      <span>Solutions we cover:</span>
-                    </h4>
-                    <div className="flex flex-col gap-2">
-                      {sub.features.map((feat, fIdx) => (
-                        <div
-                          key={fIdx}
-                          className="flex items-center gap-2.5 bg-brand-950 text-white px-4 py-3 rounded-xl border border-brand-900 shadow-sm hover:border-accent/50 transition-colors"
-                        >
-                          <span className="text-accent text-xs font-bold">›</span>
-                          <span className="text-xs sm:text-sm font-semibold tracking-wide">{feat}</span>
-                        </div>
-                      ))}
+                  {/* 3. Technical Solution / Bullet Items */}
+                  {Array.isArray(sub.features) && sub.features.length > 0 && (
+                    <div className="pt-2 flex flex-col gap-2.5">
+                      <h4 className="text-xs font-extrabold text-brand-950 uppercase tracking-wider flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-accent" />
+                        <span>Solutions we cover:</span>
+                      </h4>
+                      <div className="flex flex-col gap-2">
+                        {sub.features.map((feat, fIdx) => (
+                          <div
+                            key={fIdx}
+                            className="flex items-center gap-2.5 bg-brand-950 text-white px-4 py-3 rounded-xl border border-brand-900 shadow-sm group-hover/card:border-accent/50 transition-colors"
+                          >
+                            <span className="text-accent text-xs font-bold">›</span>
+                            <span className="text-xs sm:text-sm font-semibold tracking-wide">{feat}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
+                  )}
+
+                  <div className="pt-4 flex flex-wrap items-center gap-3">
+                    <span className="inline-flex items-center gap-2 bg-blue-600 group-hover/card:bg-blue-700 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-md transition-all">
+                      <span>View Technical Specifications →</span>
+                    </span>
+                    <Link
+                      href={`/contact?service=${service.slug}&sub=${sub.slug}&type=quotation`}
+                      className="relative z-20 inline-flex items-center gap-2 bg-slate-100 hover:bg-accent text-brand-950 font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-sm transition-colors border border-slate-200"
+                    >
+                      <span>Request Quote</span>
+                      <FaPaperPlane className="text-[10px]" />
+                    </Link>
                   </div>
-                )}
-
-                <div className="pt-4 flex flex-wrap items-center gap-3">
-                  <Link
-                    href={`/services/${service.category}/${service.slug}/${sub.slug}`}
-                    className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-md transition-all active:scale-95 group/btn"
-                  >
-                    <span>View Technical Specifications →</span>
-                  </Link>
-                  <Link
-                    href={`/contact?service=${service.slug}&sub=${sub.slug}&type=quotation`}
-                    className="inline-flex items-center gap-2 bg-slate-100 hover:bg-accent text-brand-950 font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-sm transition-colors border border-slate-200"
-                  >
-                    <span>Request Quote</span>
-                    <FaPaperPlane className="text-[10px]" />
-                  </Link>
                 </div>
-              </div>
 
-              {/* Right Column: Image Showcase / Multi-image Slider (45% width on desktop) */}
-              <div className="w-full lg:w-[45%]">
-                <SubServiceSliderMedia sub={sub} service={service} />
-              </div>
-            </motion.div>
-          ))}
+                {/* Right Column: Image Showcase / Multi-image Slider (45% width on desktop) */}
+                <div className="w-full lg:w-[45%]">
+                  <SubServiceSliderMedia sub={sub} service={service} />
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </section>
