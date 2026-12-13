@@ -2,21 +2,11 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ServiceItem } from "@/lib/mockData";
 import { CoreSlideItem, getDefaultCoreSlides } from "@/lib/coreSlides";
-import {
-  FaChevronLeft,
-  FaChevronRight,
-  FaShieldAlt,
-  FaCheckCircle,
-  FaWater,
-  FaSnowflake,
-  FaBolt,
-  FaFireExtinguisher,
-  FaIndustry,
-  FaExpand,
-} from "react-icons/fa";
+import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 
 interface ServiceSliderProps {
   service: ServiceItem;
@@ -65,31 +55,36 @@ export default function ServiceSlider({ service }: ServiceSliderProps) {
   const activeSlide = slides[currentIdx] || slides[0];
 
   return (
-    <section className="py-10 sm:py-14 bg-gradient-to-b from-slate-50 to-white text-slate-800 relative">
-      <div className="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12">
-        {/* Section Top Header Pill */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-          <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="w-8 h-0.5 bg-accent" />
-              <span className="text-xs font-extrabold text-brand-800 uppercase tracking-widest">
-                Field Engineering & System Showcase
-              </span>
-            </div>
-            <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-brand-950 tracking-tight leading-tight">
-              {service.title} <span className="text-gradient">Infrastructure</span>
-            </h2>
-          </div>
+    <section className="relative bg-brand-950 text-white pt-6 pb-12 sm:pb-16">
+      <div className="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12 space-y-5">
+        {/* Top Bar: Breadcrumb & Slider Counter */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          {/* Breadcrumb Navigation */}
+          <nav className="flex items-center gap-2 text-xs font-semibold text-slate-300 flex-wrap">
+            <Link href="/" className="hover:text-accent transition-colors">
+              Home
+            </Link>
+            <FaChevronRight className="text-[10px] text-slate-500" />
+            <span className="text-slate-300">Services</span>
+            {service.category && (
+              <>
+                <FaChevronRight className="text-[10px] text-slate-500" />
+                <span className="capitalize text-slate-300">{service.category}</span>
+              </>
+            )}
+            <FaChevronRight className="text-[10px] text-slate-500" />
+            <span className="text-accent font-bold">{service.code || service.title}</span>
+          </nav>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <span className="px-3 py-1 rounded-full bg-white border border-slate-200 text-xs font-bold font-mono text-slate-600 shadow-sm">
+          <div className="flex items-center gap-2">
+            <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold font-mono text-slate-200">
               0{currentIdx + 1} / 0{slides.length}
             </span>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={prevSlide}
-                className="w-8 h-8 rounded-lg bg-white hover:bg-brand-950 hover:text-white border border-slate-200 text-slate-700 flex items-center justify-center transition-colors shadow-sm active:scale-95"
+                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-accent hover:text-brand-950 border border-white/15 text-white flex items-center justify-center transition-colors active:scale-95"
                 title="Previous Slide"
               >
                 <FaChevronLeft className="text-[10px]" />
@@ -97,7 +92,7 @@ export default function ServiceSlider({ service }: ServiceSliderProps) {
               <button
                 type="button"
                 onClick={nextSlide}
-                className="w-8 h-8 rounded-lg bg-white hover:bg-brand-950 hover:text-white border border-slate-200 text-slate-700 flex items-center justify-center transition-colors shadow-sm active:scale-95"
+                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-accent hover:text-brand-950 border border-white/15 text-white flex items-center justify-center transition-colors active:scale-95"
                 title="Next Slide"
               >
                 <FaChevronRight className="text-[10px]" />
@@ -106,9 +101,9 @@ export default function ServiceSlider({ service }: ServiceSliderProps) {
           </div>
         </div>
 
-        {/* Main Slider Canvas */}
+        {/* Main Slider Canvas fully inside the Blue Hero Background */}
         <div
-          className="relative h-[380px] sm:h-[460px] md:h-[520px] lg:h-[560px] w-full rounded-3xl overflow-hidden shadow-2xl border border-slate-200/90 bg-slate-950 group"
+          className="relative h-[380px] sm:h-[480px] md:h-[540px] lg:h-[580px] w-full rounded-3xl overflow-hidden shadow-2xl border border-white/15 bg-slate-950 group"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >

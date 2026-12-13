@@ -1,7 +1,6 @@
 import React from "react";
 import { Metadata } from "next";
 import { ServiceItem, SubServiceDetail, servicesData } from "@/lib/mockData";
-import ServiceBanner from "@/components/services/ServiceBanner";
 import ServiceSlider from "@/components/services/ServiceSlider";
 import ServiceSubSpecialties from "@/components/services/ServiceSubSpecialties";
 import ServiceFaq from "@/components/services/ServiceFaq";
@@ -522,10 +521,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
 
   return (
     <main className="min-h-screen bg-white">
-      {/* 1. Service Banner (Hero) */}
-      <ServiceBanner service={service} />
-
-      {/* 2. Interactive Media Showcase Slider representing the Service */}
+      {/* 1. Interactive Media Showcase Hero Slider */}
       <ServiceSlider service={service} />
 
       {/* 3. Created Services Under this Discipline (Title, Subtitle, Technical Solution, Banner) */}
