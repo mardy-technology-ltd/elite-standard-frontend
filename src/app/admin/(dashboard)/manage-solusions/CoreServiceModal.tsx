@@ -615,7 +615,7 @@ export default function CoreServiceModal({
                     <span>Field Engineering & System Showcase Slider</span>
                   </h4>
                   <p className="text-xs text-slate-400">
-                    Upload multiple slider photos and customize the bottom-left overlay card (Badge, Overlay Title, and Description) for each slide.
+                    Upload multiple slider photos for the Core Service showcase slider.
                   </p>
                 </div>
 
@@ -655,7 +655,7 @@ export default function CoreServiceModal({
                     No custom showcase slides added yet.
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    Click &quot;Upload Slide Image(s)&quot; or &quot;Add Slide by URL&quot; above to add slider images and bottom-left overlay text.
+                    Click &quot;Upload Slide Image(s)&quot; or &quot;Add Slide by URL&quot; above to add slider images.
                   </p>
                 </div>
               ) : (
@@ -699,123 +699,48 @@ export default function CoreServiceModal({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-                        {/* Left Preview */}
-                        <div className="md:col-span-5 space-y-2">
-                          <div className="relative h-40 w-full rounded-xl overflow-hidden border border-white/[0.08] bg-[#0B1221]">
-                            {slide.image ? (
-                              <Image
-                                src={slide.image}
-                                alt={slide.title || `Slide ${idx + 1}`}
-                                fill
-                                className="object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-slate-600 text-xs">
-                                No Image Selected
-                              </div>
-                            )}
-                            {/* Mini bottom-left overlay preview */}
-                            <div className="absolute inset-x-2 bottom-2 p-2.5 rounded-lg bg-slate-900/85 backdrop-blur-sm border border-white/10">
-                              <div className="flex flex-wrap items-center gap-1 mb-1">
-                                <span className="px-1.5 py-0.5 rounded bg-amber-500 text-slate-900 text-[8px] font-bold uppercase">
-                                  {code.trim() || "MEP"} SYSTEM
-                                </span>
-                                {slide.badge && (
-                                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-white text-[8px]">
-                                    {slide.badge}
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-[11px] font-bold text-white line-clamp-1">
-                                {slide.title || `${title || "Service"} Installation #${idx + 1}`}
-                              </p>
-                              <p className="text-[9px] text-slate-300 line-clamp-2 mt-0.5">
-                                {slide.subtitle || shortDescription || "Overlay description text..."}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="text"
-                              value={slide.image}
-                              onChange={(e) =>
-                                setGallery((prev) =>
-                                  prev.map((item, i) => (i === idx ? { ...item, image: e.target.value } : item))
-                                )
-                              }
-                              placeholder="Image URL or /uploads/..."
-                              className="flex-1 min-w-0 bg-[#0B1221] border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:border-blue-500 focus:outline-none"
+                      <div className="space-y-2.5">
+                        <div className="relative h-40 w-full rounded-xl overflow-hidden border border-white/[0.08] bg-[#0B1221]">
+                          {slide.image ? (
+                            <Image
+                              src={slide.image}
+                              alt={`Slide ${idx + 1}`}
+                              fill
+                              unoptimized
+                              className="object-cover"
                             />
-                            <label className="cursor-pointer px-2.5 py-1.5 rounded-lg bg-[#0B1221] hover:bg-slate-800 text-slate-200 font-bold text-[11px] border border-white/[0.08] flex items-center gap-1.5 shrink-0">
-                              <FaUpload className="w-3 h-3" />
-                              <span>{uploadingSlideIdx === idx ? "..." : "Upload"}</span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) => {
-                                  handleSingleSlideImageUpload(idx, e.target.files?.[0]);
-                                  e.target.value = "";
-                                }}
-                                className="hidden"
-                              />
-                            </label>
-                          </div>
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-slate-600 text-xs">
+                              No Image Selected
+                            </div>
+                          )}
                         </div>
 
-                        {/* Right Bottom-Left Overlay Text Fields */}
-                        <div className="md:col-span-7 space-y-2.5">
-                          <div className="flex flex-col gap-1">
-                            <label className="text-[11px] font-bold text-slate-300">
-                              Bottom-Left Badge Tag
-                            </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={slide.image}
+                            onChange={(e) =>
+                              setGallery((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, image: e.target.value } : item))
+                              )
+                            }
+                            placeholder="Image URL or /uploads/..."
+                            className="flex-1 min-w-0 bg-[#0B1221] border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:border-blue-500 focus:outline-none"
+                          />
+                          <label className="cursor-pointer px-2.5 py-1.5 rounded-lg bg-[#0B1221] hover:bg-slate-800 text-slate-200 font-bold text-[11px] border border-white/[0.08] flex items-center gap-1.5 shrink-0">
+                            <FaUpload className="w-3 h-3" />
+                            <span>{uploadingSlideIdx === idx ? "..." : "Upload"}</span>
                             <input
-                              type="text"
-                              value={slide.badge}
-                              onChange={(e) =>
-                                setGallery((prev) =>
-                                  prev.map((item, i) => (i === idx ? { ...item, badge: e.target.value } : item))
-                                )
-                              }
-                              placeholder="e.g. Turnkey Execution • 24/7 Support"
-                              className="bg-[#0B1221] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none"
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => {
+                                handleSingleSlideImageUpload(idx, e.target.files?.[0]);
+                                e.target.value = "";
+                              }}
+                              className="hidden"
                             />
-                          </div>
-
-                          <div className="flex flex-col gap-1">
-                            <label className="text-[11px] font-bold text-slate-300">
-                              Bottom-Left Overlay Title
-                            </label>
-                            <input
-                              type="text"
-                              value={slide.title}
-                              onChange={(e) =>
-                                setGallery((prev) =>
-                                  prev.map((item, i) => (i === idx ? { ...item, title: e.target.value } : item))
-                                )
-                              }
-                              placeholder="e.g. CDSP - Turnkey Engineering Execution"
-                              className="bg-[#0B1221] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none"
-                            />
-                          </div>
-
-                          <div className="flex flex-col gap-1">
-                            <label className="text-[11px] font-bold text-slate-300">
-                              Bottom-Left Overlay Description Text
-                            </label>
-                            <textarea
-                              rows={3}
-                              value={slide.subtitle}
-                              onChange={(e) =>
-                                setGallery((prev) =>
-                                  prev.map((item, i) => (i === idx ? { ...item, subtitle: e.target.value } : item))
-                                )
-                              }
-                              placeholder="Text shown at the bottom-left overlay box on this slider image..."
-                              className="bg-[#0B1221] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none resize-none"
-                            />
-                          </div>
+                          </label>
                         </div>
                       </div>
                     </div>

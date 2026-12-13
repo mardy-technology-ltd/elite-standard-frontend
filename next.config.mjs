@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
+    unoptimized: true,
+    dangerouslyAllowSVG: true,
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       {

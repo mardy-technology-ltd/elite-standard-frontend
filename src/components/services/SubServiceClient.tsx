@@ -301,13 +301,6 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
       {/* 1. HERO SECTION WITH AMBIENT GRADIENT & METADATA STRIP */}
       {/* ============================================================== */}
       <section className="relative bg-brand-950 text-white pt-24 pb-28 sm:pb-36 overflow-hidden">
-        {/* Subtle Ambient Background */}
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-20 scale-105 transition-transform duration-1000"
-          style={{
-            backgroundImage: `url('${currentSlide.image || sub.image || "/images/company-info.png"}')`,
-          }}
-        />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-50 via-brand-950/85 to-brand-950 pointer-events-none" />
 
         <div className="relative z-10 max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12">
@@ -401,8 +394,8 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
               </motion.div>
             </AnimatePresence>
 
-            {/* Subtle Bottom Readability Gradient */}
-            <div className="absolute inset-x-0 bottom-0 h-40 sm:h-48 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-transparent pointer-events-none" />
+            {/* Subtle Bottom Vignette for Slide Dots */}
+            <div className="absolute inset-x-0 bottom-0 h-28 sm:h-32 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
 
             {/* Top Bar Floating Badge & Fullscreen Button */}
             <div className="absolute top-4 sm:top-6 left-4 sm:left-6 right-4 sm:right-6 flex items-center justify-between z-10">
@@ -431,44 +424,24 @@ export default function SubServiceClient({ service, sub }: SubServiceClientProps
               </div>
             </div>
 
-            {/* Bottom Caption Overlay */}
-            <div className="absolute bottom-4 sm:bottom-6 left-4 sm:left-6 right-4 sm:right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 z-10 pointer-events-none">
-              <div className="max-w-3xl bg-slate-950/85 backdrop-blur-md px-5 py-3.5 rounded-2xl border border-white/10 shadow-2xl">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-400 text-slate-950">
-                    {currentSlide.badge || "Verified Blueprint"}
-                  </span>
-                  <span className="text-[11px] font-medium text-slate-400">
-                    {service.title}
-                  </span>
-                </div>
-                <h3 className="text-base sm:text-xl font-bold text-white tracking-tight leading-snug">
-                  {currentSlide.title || sub.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1 line-clamp-2 leading-relaxed">
-                  {currentSlide.caption || sub.shortDesc}
-                </p>
+            {/* Slide Dots (Bottom Right) */}
+            {slides.length > 1 && (
+              <div className="absolute bottom-4 sm:bottom-6 right-4 sm:right-6 z-10 flex items-center gap-2 bg-slate-950/80 backdrop-blur-md px-3 py-2 rounded-full border border-white/10 shadow-lg">
+                {slides.map((_, dotIdx) => (
+                  <button
+                    key={dotIdx}
+                    type="button"
+                    onClick={() => setActiveSlideIdx(dotIdx)}
+                    className={`h-2 rounded-full transition-all ${
+                      dotIdx === activeSlideIdx
+                        ? "w-6 bg-amber-400 shadow-md shadow-amber-400/50"
+                        : "w-2 bg-white/40 hover:bg-white/80"
+                    }`}
+                    title={`Go to slide ${dotIdx + 1}`}
+                  />
+                ))}
               </div>
-
-              {/* Slide Dots (Bottom Right) */}
-              {slides.length > 1 && (
-                <div className="pointer-events-auto self-start sm:self-end flex items-center gap-2 bg-slate-950/80 backdrop-blur-md px-3 py-2 rounded-full border border-white/10 shadow-lg">
-                  {slides.map((_, dotIdx) => (
-                    <button
-                      key={dotIdx}
-                      type="button"
-                      onClick={() => setActiveSlideIdx(dotIdx)}
-                      className={`h-2 rounded-full transition-all ${
-                        dotIdx === activeSlideIdx
-                          ? "w-6 bg-amber-400 shadow-md shadow-amber-400/50"
-                          : "w-2 bg-white/40 hover:bg-white/80"
-                      }`}
-                      title={`Go to slide ${dotIdx + 1}`}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
+            )}
 
             {/* Slider Navigation Arrows (Left / Right) */}
             {slides.length > 1 && (

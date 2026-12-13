@@ -133,9 +133,8 @@ export default function ServiceSlider({ service }: ServiceSliderProps) {
             </motion.div>
           </AnimatePresence>
 
-          {/* Cinematic Vignette Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-brand-950 via-brand-950/35 to-transparent pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-r from-brand-950/80 via-transparent to-transparent pointer-events-none hidden sm:block" />
+          {/* Subtle Bottom Vignette for Pagination Dots */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
 
           {/* Left / Right Floating Circular Navigation Arrows */}
           {slides.length > 1 && (
@@ -159,46 +158,24 @@ export default function ServiceSlider({ service }: ServiceSliderProps) {
             </>
           )}
 
-          {/* Bottom Floating Glass Caption Card */}
-          <div className="absolute bottom-6 left-4 sm:left-8 right-4 sm:right-8 z-20 flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="max-w-2xl bg-brand-950/85 backdrop-blur-md p-5 sm:p-6 rounded-2xl border border-white/15 shadow-2xl text-white space-y-2">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-accent text-brand-950 shadow-sm">
-                  {service.code} System
-                </span>
-                <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold text-slate-200 bg-white/10 border border-white/15">
-                  {activeSlide.badge}
-                </span>
-              </div>
-
-              <h3 className="font-heading text-lg sm:text-2xl font-extrabold text-white leading-snug drop-shadow-md">
-                {activeSlide.title}
-              </h3>
-
-              <p className="text-slate-300 text-xs sm:text-sm leading-relaxed line-clamp-2 font-normal">
-                {activeSlide.subtitle}
-              </p>
+          {/* Pagination Dots & Navigation Indicators */}
+          {slides.length > 1 && (
+            <div className="absolute bottom-6 right-4 sm:right-8 z-20 flex items-center gap-2 bg-brand-950/80 backdrop-blur-md px-4 py-2.5 rounded-xl border border-white/15">
+              {slides.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setCurrentIdx(idx)}
+                  className={`transition-all rounded-full ${
+                    currentIdx === idx
+                      ? "w-8 h-2.5 bg-accent shadow-sm"
+                      : "w-2.5 h-2.5 bg-white/40 hover:bg-white/70"
+                  }`}
+                  title={`Slide ${idx + 1}`}
+                />
+              ))}
             </div>
-
-            {/* Pagination Dots & Navigation Indicators */}
-            {slides.length > 1 && (
-              <div className="flex items-center gap-2 self-start md:self-end bg-brand-950/80 backdrop-blur-md px-4 py-2.5 rounded-xl border border-white/15">
-                {slides.map((_, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setCurrentIdx(idx)}
-                    className={`transition-all rounded-full ${
-                      currentIdx === idx
-                        ? "w-8 h-2.5 bg-accent shadow-sm"
-                        : "w-2.5 h-2.5 bg-white/40 hover:bg-white/70"
-                    }`}
-                    title={`Slide ${idx + 1}`}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+          )}
         </div>
       </div>
     </section>

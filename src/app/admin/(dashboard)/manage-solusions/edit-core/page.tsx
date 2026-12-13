@@ -830,7 +830,7 @@ function EditCoreServiceContent() {
                       {slide.image ? (
                         <Image
                           src={slide.image}
-                          alt={slide.title || `Slide ${idx + 1}`}
+                          alt={`Slide ${idx + 1}`}
                           fill
                           unoptimized
                           className="object-cover"
@@ -840,14 +840,6 @@ function EditCoreServiceContent() {
                           No image
                         </div>
                       )}
-                      <div className="absolute inset-x-2 bottom-2 p-2 rounded-lg bg-slate-950/85 backdrop-blur-sm border border-white/10">
-                        <span className="inline-block px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-[8px] uppercase">
-                          {slide.badge || `${formData.code || "MEP"} SYSTEM`}
-                        </span>
-                        <p className="text-[11px] font-bold text-white line-clamp-1 mt-0.5">
-                          {slide.title || `${formData.title || "Service"} Slide #${idx + 1}`}
-                        </p>
-                      </div>
                     </div>
 
                     <input
@@ -863,52 +855,6 @@ function EditCoreServiceContent() {
                       }
                       placeholder="Image URL or /uploads/..."
                       className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-[11px] text-white focus:outline-none focus:border-blue-500"
-                    />
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <input
-                        type="text"
-                        value={slide.badge}
-                        onChange={(e) =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            gallery: prev.gallery.map((item, i) =>
-                              i === idx ? { ...item, badge: e.target.value } : item
-                            ),
-                          }))
-                        }
-                        placeholder="Badge Tag (e.g. Verified)"
-                        className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-[11px] text-white focus:outline-none focus:border-amber-400"
-                      />
-                      <input
-                        type="text"
-                        value={slide.title}
-                        onChange={(e) =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            gallery: prev.gallery.map((item, i) =>
-                              i === idx ? { ...item, title: e.target.value } : item
-                            ),
-                          }))
-                        }
-                        placeholder="Overlay Title"
-                        className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-[11px] text-white focus:outline-none focus:border-blue-500"
-                      />
-                    </div>
-
-                    <textarea
-                      rows={2}
-                      value={slide.subtitle}
-                      onChange={(e) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          gallery: prev.gallery.map((item, i) =>
-                            i === idx ? { ...item, subtitle: e.target.value } : item
-                          ),
-                        }))
-                      }
-                      placeholder="Overlay description text..."
-                      className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-[11px] text-slate-200 focus:outline-none focus:border-blue-500 resize-none"
                     />
                   </div>
                 ))}

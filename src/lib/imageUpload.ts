@@ -22,6 +22,16 @@ export const MAX_IMAGE_SIZE_MB = 10;
 export const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024;
 export const IMAGE_INPUT_ACCEPT = `${SUPPORTED_IMAGE_EXTENSIONS.join(",")},${SUPPORTED_IMAGE_MIME_TYPES.join(",")}`;
 
+const EXT_TO_MIME: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".gif": "image/gif",
+  ".svg": "image/svg+xml",
+};
+
 const MIME_TO_EXT: Record<string, string> = {
   "image/jpeg": ".jpg",
   "image/png": ".png",
@@ -40,6 +50,79 @@ export function resolveImageExtension(fileName: string, mimeType?: string): stri
     return fileName.slice(dotIdx).toLowerCase();
   }
   return mimeType ? MIME_TO_EXT[mimeType.toLowerCase()] || "" : "";
+}
+
+/**
+ * Resolves a safe HTTP Content-Type from filename extension or MIME type.
+ */
+export function resolveImageMimeType(fileName: string, mimeType?: string): string {
+  const ext = resolveImageExtension(fileName, mimeType);
+  if (ext && EXT_TO_MIME[ext]) {
+    return EXT_TO_MIME[ext];
+  }
+  if (mimeType && mimeType.startsWith("image/")) {
+    return mimeType.toLowerCase();
+  }
+  return "application/octet-stream";
+}
+
+/**
+ * Compresses large raster images (> 1.2 MB or > 1920px) on the client via canvas
+ * into crisp WebP so uploads stay well under Vercel's 4.5 MB serverless limit.
+ */
+async function compressImageIfNeeded(file: File): Promise<File> {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return file;
+  }
+
+  const ext = resolveImageExtension(file.name, file.type);
+  if (ext === ".svg" || ext === ".gif" || file.size <= 1.2 * 1024 * 1024) {
+    return file;
+  }
+
+  try {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new window.Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("Image decode failed"));
+        el.src = objectUrl;
+      });
+
+      const maxDim = 1920;
+      let targetW = img.naturalWidth || img.width;
+      let targetH = img.naturalHeight || img.height;
+      if (targetW > maxDim || targetH > maxDim) {
+        const scale = Math.min(maxDim / targetW, maxDim / targetH);
+        targetW = Math.round(targetW * scale);
+        targetH = Math.round(targetH * scale);
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, targetW);
+      canvas.height = Math.max(1, targetH);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return file;
+
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), "image/webp", 0.86)
+      );
+
+      if (blob && blob.size > 0 && blob.size < file.size) {
+        const baseName = file.name.replace(/\.[^.]+$/, "") || "image";
+        return new File([blob], `${baseName}.webp`, { type: "image/webp" });
+      }
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  } catch {
+    // Fall back to original file if browser canvas decoding isn't supported (e.g. AVIF edge case)
+  }
+
+  return file;
 }
 
 /**
@@ -114,9 +197,18 @@ export async function uploadImageFiles(
     const batchResults = await Promise.all(
       batch.map(async (file) => {
         try {
+          const uploadReady = await compressImageIfNeeded(file);
+          if (uploadReady.size > 4.2 * 1024 * 1024) {
+            return {
+              error: `"${file.name}" is too large (${(uploadReady.size / (1024 * 1024)).toFixed(1)} MB) for serverless upload. Please resize below 4 MB.`,
+            };
+          }
           const body = new FormData();
-          body.append("file", file);
+          body.append("file", uploadReady);
           const res = await fetch("/api/admin/upload", { method: "POST", body });
+          if (res.status === 413) {
+            return { error: `"${file.name}" exceeds the 4.5 MB server upload limit.` };
+          }
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.url) {
             return { error: data.error || `Failed to upload "${file.name}".` };

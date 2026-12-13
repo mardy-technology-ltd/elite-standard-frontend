@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
-import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
+import prisma from '@/lib/prisma';
 import { getSessionAdmin } from '@/lib/auth';
-import { resolveImageExtension, validateImageFile } from '@/lib/imageUpload';
+import {
+  resolveImageExtension,
+  resolveImageMimeType,
+  validateImageFile,
+} from '@/lib/imageUpload';
 
 export async function POST(req: Request) {
   const admin = await getSessionAdmin();
@@ -30,9 +34,10 @@ export async function POST(req: Request) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Clean filename and ensure uniqueness
+    // Clean filename and ensure uniqueness (safe for serverless & URL paths)
     const rawExt = path.extname(file.name);
     const ext = resolveImageExtension(file.name, file.type) || '.jpg';
+    const mimeType = resolveImageMimeType(file.name, file.type);
     const cleanBase =
       path
         .basename(file.name, rawExt)
@@ -41,13 +46,25 @@ export async function POST(req: Request) {
         .replace(/^-+|-+$/g, '') || 'image';
     const filename = `${cleanBase}-${Date.now()}${ext}`;
 
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'products');
-    await mkdir(uploadDir, { recursive: true });
-    const filePath = path.join(uploadDir, filename);
+    // Persist in PostgreSQL (SiteSetting) so uploads work reliably on read-only serverless hosts like Vercel
+    await prisma.siteSetting.upsert({
+      where: { key: `media_asset_${filename}` },
+      update: {
+        value: JSON.stringify({
+          mimeType,
+          data: buffer.toString('base64'),
+        }),
+      },
+      create: {
+        key: `media_asset_${filename}`,
+        value: JSON.stringify({
+          mimeType,
+          data: buffer.toString('base64'),
+        }),
+      },
+    });
 
-    await writeFile(filePath, buffer);
-
-    const publicUrl = `/uploads/products/${filename}`;
+    const publicUrl = `/api/uploads/${filename}`;
 
     return NextResponse.json({
       success: true,

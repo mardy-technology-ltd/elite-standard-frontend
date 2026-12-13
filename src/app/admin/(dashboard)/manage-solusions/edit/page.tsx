@@ -207,31 +207,6 @@ function EditSubServiceContent() {
     });
   };
 
-  const handleSlideMetaChange = (
-    index: number,
-    field: "badge" | "title" | "caption",
-    val: string
-  ) => {
-    setFormData((prev) => {
-      const nextSlides = prev.sliderImages.map((imgUrl, idx) => {
-        const existing = prev.sliderSlides[idx] || {
-          image: imgUrl,
-          badge: "",
-          title: "",
-          caption: "",
-        };
-        if (idx === index) {
-          return { ...existing, image: imgUrl, [field]: val };
-        }
-        return { ...existing, image: imgUrl };
-      });
-      return {
-        ...prev,
-        sliderSlides: nextSlides,
-      };
-    });
-  };
-
   const handleSetPrimaryImage = (url: string) => {
     setFormData((prev) => ({
       ...prev,
@@ -1158,154 +1133,26 @@ function EditSubServiceContent() {
               </div>
             )}
 
-            {/* Per-Slide Overlay Text Editor (Badge, Heading & Description) */}
-            {formData.sliderImages.length > 0 && (
-              <div className="space-y-3 pt-3 border-t border-slate-800/80">
-                <div className="flex items-center justify-between">
-                  <label className="block text-[11px] font-bold text-slate-300 uppercase tracking-wider">
-                    Slide Overlay Text & Captions ({formData.sliderImages.length})
-                  </label>
-                  <span className="text-[10px] text-slate-500">
-                    Shown inside the bottom overlay box on each image
-                  </span>
-                </div>
-
-                <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
-                  {formData.sliderImages.map((imgUrl, idx) => {
-                    const slideMeta = formData.sliderSlides[idx] || {
-                      image: imgUrl,
-                      badge: "",
-                      title: "",
-                      caption: "",
-                    };
-                    const isPrimary = formData.bannerImage === imgUrl;
-
-                    return (
-                      <div
-                        key={idx}
-                        className={`p-3.5 rounded-xl border bg-slate-950/90 space-y-2.5 ${
-                          isPrimary ? "border-blue-500/40" : "border-slate-800"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="relative w-11 h-8 rounded-lg overflow-hidden border border-slate-700 shrink-0">
-                              <Image
-                                src={imgUrl}
-                                alt={`Slide ${idx + 1}`}
-                                fill
-                                className="object-cover"
-                              />
-                            </div>
-                            <span className="text-[11px] font-mono font-bold text-blue-400">
-                              Slide #{idx + 1}
-                            </span>
-                            {isPrimary && (
-                              <span className="px-1.5 py-0.5 rounded bg-blue-600/20 text-blue-300 border border-blue-500/30 text-[9px] font-bold uppercase">
-                                Primary
-                              </span>
-                            )}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveImage(idx)}
-                            className="text-[10px] text-slate-400 hover:text-rose-400 transition-colors"
-                            title="Remove this slide"
-                          >
-                            Remove
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                          <div>
-                            <label className="block text-[10px] font-semibold text-amber-400 mb-1">
-                              Badge Tag
-                            </label>
-                            <input
-                              type="text"
-                              value={slideMeta.badge}
-                              onChange={(e) => handleSlideMetaChange(idx, "badge", e.target.value)}
-                              placeholder="Verified Blueprint"
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-[11px] text-white focus:outline-none focus:border-amber-400 transition-colors"
-                            />
-                          </div>
-                          <div className="sm:col-span-2">
-                            <label className="block text-[10px] font-semibold text-slate-400 mb-1">
-                              Image Title / Heading
-                            </label>
-                            <input
-                              type="text"
-                              value={slideMeta.title}
-                              onChange={(e) => handleSlideMetaChange(idx, "title", e.target.value)}
-                              placeholder={`${formData.title || "Service"} • Technical View #${idx + 1}`}
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-[11px] text-white focus:outline-none focus:border-blue-500 transition-colors"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-[10px] font-semibold text-slate-400 mb-1">
-                            Image Description / Caption
-                          </label>
-                          <textarea
-                            rows={2}
-                            value={slideMeta.caption}
-                            onChange={(e) => handleSlideMetaChange(idx, "caption", e.target.value)}
-                            placeholder={`Certified engineering implementation for ${formData.title || "this service"}`}
-                            className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-[11px] text-slate-200 focus:outline-none focus:border-blue-500 transition-colors resize-none"
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
             {/* Visual Image Box Preview */}
             <div className="space-y-1 pt-2">
               <label className="block text-[11px] font-bold text-slate-400">
                 Primary Banner Live Preview:
               </label>
-              {(() => {
-                const primaryIdx = Math.max(
-                  0,
-                  formData.sliderImages.findIndex((u) => u === formData.bannerImage)
-                );
-                const primarySlide = formData.sliderSlides[primaryIdx];
-                const previewBadge = primarySlide?.badge?.trim() || "Verified Blueprint";
-                const previewTitle =
-                  primarySlide?.title?.trim() || `${formData.title || "Untitled"} • Technical View #1`;
-                const previewCaption =
-                  primarySlide?.caption?.trim() ||
-                  formData.shortDescription ||
-                  `Certified engineering implementation for ${formData.title || "this service"}`;
-
-                return (
-                  <div className="relative h-60 w-full rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-inner group">
-                    {formData.bannerImage ? (
-                      <Image
-                        src={formData.bannerImage}
-                        alt={formData.title || "Preview"}
-                        fill
-                        className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-xs text-slate-500 font-semibold">
-                        No image preview available
-                      </div>
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent pointer-events-none" />
-                    <div className="absolute bottom-3 left-3 right-3 z-10 bg-slate-950/85 backdrop-blur-md p-3 rounded-xl border border-white/10">
-                      <span className="inline-block px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-[9px] uppercase tracking-wider mb-1">
-                        {previewBadge}
-                      </span>
-                      <div className="text-xs font-bold text-white truncate">{previewTitle}</div>
-                      <div className="text-[10px] text-slate-300 truncate mt-0.5">{previewCaption}</div>
-                    </div>
+              <div className="relative h-60 w-full rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-inner group">
+                {formData.bannerImage ? (
+                  <Image
+                    src={formData.bannerImage}
+                    alt={formData.title || "Preview"}
+                    fill
+                    unoptimized
+                    className="object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-xs text-slate-500 font-semibold">
+                    No image preview available
                   </div>
-                );
-              })()}
+                )}
+              </div>
             </div>
           </div>
 
