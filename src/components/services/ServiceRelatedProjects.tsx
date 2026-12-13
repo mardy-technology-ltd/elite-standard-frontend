@@ -30,9 +30,10 @@ export default function ServiceRelatedProjects({
   }
 
   return (
-    <section className="py-20 sm:py-24 bg-slate-50 text-slate-800 relative border-t border-slate-200/80">
+    <section className="pt-2 pb-20 sm:pb-24 bg-slate-50 text-slate-800 relative">
       <div className="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12">
-        {/* Section Header */}
+        <div className="pt-14 sm:pt-16 border-t border-slate-200/80">
+          {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
           <div className="flex flex-col gap-3 max-w-2xl">
             <div className="flex items-center gap-2">
@@ -161,6 +162,7 @@ export default function ServiceRelatedProjects({
             <span>View All Engineering Projects</span>
             <FaArrowRight className="text-[10px]" />
           </Link>
+        </div>
         </div>
       </div>
     </section>

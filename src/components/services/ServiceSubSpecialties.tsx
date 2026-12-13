@@ -8,7 +8,6 @@ import { ServiceItem, SubServiceDetail } from "@/lib/mockData";
 import {
   FaCheckCircle,
   FaPaperPlane,
-  FaCog,
   FaArrowRight,
   FaChevronLeft,
   FaChevronRight,
@@ -127,38 +126,36 @@ function SubServiceSliderMedia({
 }
 
 export default function ServiceSubSpecialties({ service }: ServiceSubSpecialtiesProps) {
-  if (!service.subServices || service.subServices.length === 0) {
-    return null;
-  }
+  const hasSubServices = Array.isArray(service.subServices) && service.subServices.length > 0;
 
   return (
-    <section className="py-20 sm:py-24 bg-slate-50 text-slate-800 relative border-b border-slate-200/60">
+    <section
+      className={`${
+        hasSubServices ? "pt-16 sm:pt-20 pb-12 sm:pb-16" : "pt-12 sm:pt-14 pb-8 sm:pb-10"
+      } bg-slate-50 text-slate-800 relative`}
+    >
       <div className="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
+        <div
+          className={`flex flex-col md:flex-row md:items-end justify-between gap-6 ${
+            hasSubServices ? "mb-16" : ""
+          }`}
+        >
           <div className="flex flex-col gap-3 max-w-3xl">
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-0.5 bg-accent" />
-              <span className="text-xs font-extrabold text-brand-800 uppercase tracking-widest">
-                Engineered Solutions
-              </span>
-            </div>
-            <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold text-brand-950 tracking-tight leading-tight">
-              {service.title} <span className="text-gradient">Solutions & Services</span>
-            </h2>
-            <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
-              Explore our turnkey engineered solutions, technical scope, and equipment setups for this discipline.
-            </p>
-          </div>
-
-          <div className="hidden md:flex items-center gap-2 text-xs font-bold text-slate-500 bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-sm">
-            <FaCog className="text-accent text-sm" />
-            <span>{service.subServices.length} Engineered Solutions</span>
+            <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold text-brand-950 tracking-tight leading-tight">
+              {service.title}
+            </h1>
+            {(service.subtitle || service.shortDescription) && (
+              <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
+                {service.subtitle || service.shortDescription}
+              </p>
+            )}
           </div>
         </div>
 
         {/* Sub-Specialties Stacked Grid */}
-        <div className="flex flex-col gap-12">
+        {hasSubServices && (
+          <div className="flex flex-col gap-12">
           {service.subServices.map((sub: SubServiceDetail, idx: number) => {
             const detailHref = `/services/${service.category}/${service.slug}/${sub.slug}`;
             return (
@@ -243,7 +240,8 @@ export default function ServiceSubSpecialties({ service }: ServiceSubSpecialties
               </motion.div>
             );
           })}
-        </div>
+          </div>
+        )}
       </div>
     </section>
   );
