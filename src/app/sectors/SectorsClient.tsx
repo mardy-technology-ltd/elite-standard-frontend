@@ -170,7 +170,6 @@ export default function SectorsClient({ content }: SectorsClientProps) {
           const isEven = sIdx % 2 === 0;
           const IconComp = SECTOR_ICONS[sector.icon] || FaBuilding;
           const palette = THEME_PALETTES[sector.themeColor] || THEME_PALETTES.blue;
-          const sectorNumber = String(sIdx + 1).padStart(2, "0");
 
           return (
             <motion.article
@@ -189,19 +188,12 @@ export default function SectorsClient({ content }: SectorsClientProps) {
                 }`}
               >
                 {/* Title & Icon Header */}
-                <div className="flex items-start gap-4">
+                <div className="flex items-center gap-4">
                   <div className="w-14 h-14 rounded-2xl bg-brand-950 text-accent flex items-center justify-center shadow-lg shadow-brand-950/15 shrink-0 ring-4 ring-slate-100">
                     <IconComp className="text-2xl" />
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span
-                        className={`text-[10px] font-extrabold uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-full border ${palette.badgeBg}`}
-                      >
-                        Sector {sectorNumber}
-                      </span>
-                    </div>
                     <h2 className="font-heading font-extrabold text-brand-950 text-2xl sm:text-[1.85rem] tracking-tight leading-tight">
                       {sector.title}
                     </h2>

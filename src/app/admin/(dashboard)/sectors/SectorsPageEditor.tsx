@@ -2,15 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  FaArrowDown,
-  FaArrowUp,
   FaCheckCircle,
   FaExclamationTriangle,
   FaPlus,
   FaSave,
   FaSpinner,
   FaTimes,
-  FaTrash,
   FaUndo,
 } from "react-icons/fa";
 import type { SectorPageItem, SectorsPageContent } from "@/lib/sectorsPageContent";
@@ -147,30 +144,6 @@ export default function SectorsPageEditor() {
       const nextSectors = [...prev.sectors];
       nextSectors[idx] = { ...nextSectors[idx], ...patch };
       return { ...prev, sectors: nextSectors };
-    });
-  };
-
-  const removeSector = (idx: number) => {
-    if (!confirm("Remove this sector section from the Sectors page?")) return;
-    setStatusMessage(null);
-    setContent((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        sectors: prev.sectors.filter((_, i) => i !== idx),
-      };
-    });
-  };
-
-  const moveSector = (idx: number, dir: -1 | 1) => {
-    setStatusMessage(null);
-    setContent((prev) => {
-      if (!prev) return prev;
-      const target = idx + dir;
-      if (target < 0 || target >= prev.sectors.length) return prev;
-      const next = [...prev.sectors];
-      [next[idx], next[target]] = [next[target], next[idx]];
-      return { ...prev, sectors: next };
     });
   };
 
@@ -343,44 +316,13 @@ export default function SectorsPageEditor() {
             key={`${sector.id}-${idx}`}
             className="bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-800 space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2.5">
-                <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                  #{idx + 1}
-                </span>
-                <span className="font-bold text-white text-sm sm:text-base">
-                  {sector.title || "Untitled Sector"}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={idx === 0}
-                  onClick={() => moveSector(idx, -1)}
-                  className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-35 disabled:cursor-not-allowed text-xs transition-colors"
-                  title="Move Up"
-                >
-                  <FaArrowUp />
-                </button>
-                <button
-                  type="button"
-                  disabled={idx === content.sectors.length - 1}
-                  onClick={() => moveSector(idx, 1)}
-                  className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-35 disabled:cursor-not-allowed text-xs transition-colors"
-                  title="Move Down"
-                >
-                  <FaArrowDown />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => removeSector(idx)}
-                  className="p-2 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-xs transition-colors"
-                  title="Delete Sector"
-                >
-                  <FaTrash />
-                </button>
-              </div>
+            <div className="flex items-center gap-2.5 border-b border-slate-800 pb-3">
+              <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                #{idx + 1}
+              </span>
+              <span className="font-bold text-white text-sm sm:text-base">
+                {sector.title || "Untitled Sector"}
+              </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
