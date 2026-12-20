@@ -363,27 +363,31 @@ function AdminDashboardLayoutContent({
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
-              href="/admin/inquiries"
-              className="relative p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors"
-              title={pendingInquiriesCount > 0 ? `${pendingInquiriesCount} new pending inquiries` : "Inquiries & Leads"}
-            >
-              <FaBell className="text-sm" />
-              {pendingInquiriesCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center animate-pulse shadow-md shadow-red-500/50">
-                  {pendingInquiriesCount}
-                </span>
-              )}
-            </Link>
+            {!pathname.startsWith("/admin/sectors") && (
+              <>
+                <Link
+                  href="/admin/inquiries"
+                  className="relative p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors"
+                  title={pendingInquiriesCount > 0 ? `${pendingInquiriesCount} new pending inquiries` : "Inquiries & Leads"}
+                >
+                  <FaBell className="text-sm" />
+                  {pendingInquiriesCount > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center animate-pulse shadow-md shadow-red-500/50">
+                      {pendingInquiriesCount}
+                    </span>
+                  )}
+                </Link>
 
-            <Link
-              href="/"
-              target="_blank"
-              className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition-colors"
-            >
-              <FaExternalLinkAlt className="text-xs text-blue-400" />
-              <span>View Live Website</span>
-            </Link>
+                <Link
+                  href="/"
+                  target="_blank"
+                  className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition-colors"
+                >
+                  <FaExternalLinkAlt className="text-xs text-blue-400" />
+                  <span>View Live Website</span>
+                </Link>
+              </>
+            )}
 
             <button
               onClick={handleLogout}

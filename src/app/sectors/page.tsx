@@ -1,6 +1,9 @@
 import React from "react";
 import { Metadata } from "next";
 import SectorsClient from "./SectorsClient";
+import { getSectorsPageContent } from "@/lib/sectorsPageContent";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Engineering Sectors We Serve | Elite Standard Limited",
@@ -14,6 +17,7 @@ export const metadata: Metadata = {
   ],
 };
 
-export default function SectorsPage() {
-  return <SectorsClient />;
+export default async function SectorsPage() {
+  const content = await getSectorsPageContent();
+  return <SectorsClient content={content} />;
 }
