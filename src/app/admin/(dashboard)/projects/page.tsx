@@ -675,7 +675,7 @@ export default function AdminProjectsPage() {
 
                     <div className="flex items-center gap-2">
                       <Link
-                        href="/projects"
+                        href={`/projects/${encodeURIComponent(proj.slug || proj.id)}`}
                         target="_blank"
                         title="View on Public Website"
                         className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
