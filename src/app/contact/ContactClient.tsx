@@ -1,71 +1,145 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { DEFAULT_SUB_KEY_ACTIONS } from "@/lib/mockData";
 import {
   FaMapMarkerAlt,
   FaPhoneAlt,
   FaEnvelope,
   FaClock,
-  FaPaperPlane,
+  FaCheck,
   FaCheckCircle,
-  FaSpinner,
-  FaBuilding,
-  FaUser,
-  FaList,
-  FaBriefcase,
+  FaHourglassHalf,
+  FaThumbsUp,
 } from "react-icons/fa";
 
-// Zod Validation Schema
-const contactSchema = z.object({
-  name: z.string().min(3, "Name must be at least 3 characters"),
+export interface ContactSubServiceOption {
+  slug: string;
+  title: string;
+  parentTitle: string;
+  category: string;
+  enabledKeyActions: string[];
+}
+
+interface ContactClientProps {
+  subServiceOptions?: ContactSubServiceOption[];
+  initialSubSlug?: string;
+}
+
+// Zod Validation Schema matching Sub-Service BOQ Form
+const quoteSchema = z.object({
+  fullName: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
-  phone: z.string().min(11, "Phone number must be at least 11 digits"),
-  company: z.string().min(2, "Company/Organization name is required"),
-  service: z.string().min(1, "Please select an engineering category"),
-  message: z.string().min(10, "Message/Scope details must be at least 10 characters"),
+  phone: z.string().min(10, "Phone number must be at least 10 digits"),
+  company: z.string().optional(),
+  targetSolution: z.string().min(1, "Please select a target solution / system scope"),
+  targetedSector: z.string().min(1, "Please select a targeted sector"),
+  message: z.string().min(10, "Please provide some project details"),
 });
 
-type ContactFormValues = z.infer<typeof contactSchema>;
+type QuoteFormValues = z.infer<typeof quoteSchema>;
 
-export default function ContactClient() {
+export default function ContactClient({
+  subServiceOptions = [],
+  initialSubSlug,
+}: ContactClientProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submittedTitle, setSubmittedTitle] = useState<string>("");
+  const [selectedActions, setSelectedActions] = useState<string[]>([]);
+
+  const matchedInitialOption = useMemo(() => {
+    if (!initialSubSlug) return undefined;
+    const target = initialSubSlug.trim().toLowerCase();
+    return subServiceOptions.find(
+      (opt) => opt.slug.toLowerCase() === target || opt.title.toLowerCase() === target
+    );
+  }, [initialSubSlug, subServiceOptions]);
 
   const {
     register,
     handleSubmit,
+    watch,
     reset,
     formState: { errors },
-  } = useForm<ContactFormValues>({
-    resolver: zodResolver(contactSchema),
+  } = useForm<QuoteFormValues>({
+    resolver: zodResolver(quoteSchema),
     defaultValues: {
-      name: "",
+      fullName: "",
       email: "",
       phone: "",
       company: "",
-      service: "",
+      targetSolution: matchedInitialOption?.slug || "",
+      targetedSector: "",
       message: "",
     },
   });
 
-  const onSubmit = async (data: ContactFormValues) => {
+  const selectedSolutionSlug = watch("targetSolution");
+
+  const selectedSubOption = useMemo(
+    () => subServiceOptions.find((opt) => opt.slug === selectedSolutionSlug),
+    [subServiceOptions, selectedSolutionSlug]
+  );
+
+  const groupedSubServices = useMemo(() => {
+    const groups: Array<{ parentTitle: string; items: ContactSubServiceOption[] }> = [];
+    const groupMap = new Map<string, ContactSubServiceOption[]>();
+
+    for (const opt of subServiceOptions) {
+      const label = opt.parentTitle || "Engineering Solutions";
+      let bucket = groupMap.get(label);
+      if (!bucket) {
+        bucket = [];
+        groupMap.set(label, bucket);
+        groups.push({ parentTitle: label, items: bucket });
+      }
+      bucket.push(opt);
+    }
+
+    return groups;
+  }, [subServiceOptions]);
+
+  const availableKeyActions = useMemo(() => {
+    if (selectedSubOption && selectedSubOption.enabledKeyActions.length > 0) {
+      return selectedSubOption.enabledKeyActions;
+    }
+    return DEFAULT_SUB_KEY_ACTIONS.map((a) => a.title);
+  }, [selectedSubOption]);
+
+  useEffect(() => {
+    setSelectedActions((prev) => prev.filter((item) => availableKeyActions.includes(item)));
+  }, [availableKeyActions]);
+
+  const toggleAction = (title: string) => {
+    setSelectedActions((prev) =>
+      prev.includes(title) ? prev.filter((t) => t !== title) : [...prev, title]
+    );
+  };
+
+  const onSubmit = async (data: QuoteFormValues) => {
     setIsSubmitting(true);
+    const solutionTitle = selectedSubOption?.title || data.targetSolution;
     try {
       const res = await fetch("/api/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: data.name,
+          name: data.fullName,
           email: data.email,
           phone: data.phone,
-          facility: data.company,
-          productName: data.service ? `Service Category: ${data.service.toUpperCase()}` : "General Engineering",
+          facility: data.company?.trim() || null,
+          productName: `Sub-Service: ${solutionTitle} | Sector: ${data.targetedSector}`,
           type: "quotation",
-          message: data.message,
+          message: `Target Solution: ${solutionTitle}\nTargeted Sector: ${data.targetedSector}\n\n${data.message}${
+            selectedActions.length > 0
+              ? `\n\nSelected Required Actions: ${selectedActions.join(", ")}`
+              : ""
+          }`,
         }),
       });
 
@@ -74,8 +148,18 @@ export default function ContactClient() {
         throw new Error(errData.error || "Failed to submit inquiry");
       }
 
+      setSubmittedTitle(solutionTitle);
       setSubmitSuccess(true);
-      reset();
+      setSelectedActions([]);
+      reset({
+        fullName: "",
+        email: "",
+        phone: "",
+        company: "",
+        targetSolution: matchedInitialOption?.slug || "",
+        targetedSector: "",
+        message: "",
+      });
     } catch (err: any) {
       console.error("Submission error:", err);
       alert(err.message || "Failed to submit inquiry. Please try again or call our direct helpline.");
@@ -296,13 +380,25 @@ export default function ContactClient() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column: Form (7/12 width on large screen) */}
-          <div className="lg:col-span-7 bg-white p-6 sm:p-10 rounded-3xl border border-slate-200/80 shadow-lg">
-            <h2 className="font-heading font-extrabold text-brand-950 text-xl sm:text-2xl mb-2 flex items-center gap-2">
-              <span>Request a Quote / Project Inquiry</span>
-            </h2>
-            <p className="text-slate-500 text-xs sm:text-sm mb-8">
-              Complete the engineering questionnaire below to specify your system needs.
-            </p>
+          <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-9 border border-slate-200 shadow-lg relative overflow-hidden">
+            <div className="mb-6 pb-4 border-b border-slate-100 flex flex-col gap-1.5">
+              <span className="text-[11px] font-extrabold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-3 py-1 rounded-md border border-emerald-100 self-start">
+                Quick Quotation
+              </span>
+              <h2 className="font-heading font-extrabold text-brand-950 text-xl sm:text-2xl">
+                Request Technical BOQ &amp; Proposal
+              </h2>
+              <p className="text-slate-500 text-xs sm:text-sm">
+                {selectedSubOption ? (
+                  <>
+                    Submit your project specifications to receive an engineered bill of quantities (BOQ) and price estimate for{" "}
+                    <strong>{selectedSubOption.title}</strong>.
+                  </>
+                ) : (
+                  "Submit your project specifications to receive an engineered bill of quantities (BOQ) and price estimate."
+                )}
+              </p>
+            </div>
 
             <AnimatePresence mode="wait">
               {!submitSuccess ? (
@@ -312,131 +408,167 @@ export default function ContactClient() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onSubmit={handleSubmit(onSubmit)}
-                  className="flex flex-col gap-6"
+                  className="flex flex-col gap-4 text-xs sm:text-sm"
                 >
-                  {/* Name & Email Group */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div className="flex flex-col gap-2">
-                      <label className="text-xs font-extrabold text-brand-950 uppercase tracking-wide flex items-center gap-1.5">
-                        <FaUser className="text-slate-400 text-[10px]" />
-                        <span>Your Full Name *</span>
-                      </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Full Name */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="font-bold text-slate-700 text-xs">Full Name *</label>
                       <input
                         type="text"
-                        {...register("name")}
-                        placeholder="e.g. John Doe"
-                        className={`w-full text-sm px-4 py-3 rounded-xl border ${
-                          errors.name ? "border-red-500 bg-red-50/20 focus:ring-red-500/20" : "border-slate-200 focus:border-brand-800"
-                        } outline-none transition-all focus:ring-4 focus:ring-brand-900/10`}
+                        {...register("fullName")}
+                        placeholder="e.g. Engr. Tanvir Ahmed"
+                        className="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:bg-white transition-all"
                       />
-                      {errors.name && (
-                        <span className="text-red-500 text-[10px] font-bold">{errors.name.message}</span>
+                      {errors.fullName && (
+                        <span className="text-red-500 text-[11px] font-semibold">{errors.fullName.message}</span>
                       )}
                     </div>
 
-                    <div className="flex flex-col gap-2">
-                      <label className="text-xs font-extrabold text-brand-950 uppercase tracking-wide flex items-center gap-1.5">
-                        <FaEnvelope className="text-slate-400 text-[10px]" />
-                        <span>Email Address *</span>
-                      </label>
+                    {/* Email Address */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="font-bold text-slate-700 text-xs">Corporate Email *</label>
                       <input
                         type="email"
                         {...register("email")}
-                        placeholder="name@company.com"
-                        className={`w-full text-sm px-4 py-3 rounded-xl border ${
-                          errors.email ? "border-red-500 bg-red-50/20 focus:ring-red-500/20" : "border-slate-200 focus:border-brand-800"
-                        } outline-none transition-all focus:ring-4 focus:ring-brand-900/10`}
+                        placeholder="tanvir@company.com"
+                        className="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:bg-white transition-all"
                       />
                       {errors.email && (
-                        <span className="text-red-500 text-[10px] font-bold">{errors.email.message}</span>
+                        <span className="text-red-500 text-[11px] font-semibold">{errors.email.message}</span>
                       )}
                     </div>
                   </div>
 
-                  {/* Phone & Company Group */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div className="flex flex-col gap-2">
-                      <label className="text-xs font-extrabold text-brand-950 uppercase tracking-wide flex items-center gap-1.5">
-                        <FaPhoneAlt className="text-slate-400 text-[10px]" />
-                        <span>Phone Number *</span>
-                      </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Phone Number */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="font-bold text-slate-700 text-xs">Contact Number *</label>
                       <input
                         type="tel"
                         {...register("phone")}
-                        placeholder="e.g. +8801313663311"
-                        className={`w-full text-sm px-4 py-3 rounded-xl border ${
-                          errors.phone ? "border-red-500 bg-red-50/20 focus:ring-red-500/20" : "border-slate-200 focus:border-brand-800"
-                        } outline-none transition-all focus:ring-4 focus:ring-brand-900/10`}
+                        placeholder="+880 17XXXXXXXX"
+                        className="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:bg-white transition-all"
                       />
                       {errors.phone && (
-                        <span className="text-red-500 text-[10px] font-bold">{errors.phone.message}</span>
+                        <span className="text-red-500 text-[11px] font-semibold">{errors.phone.message}</span>
                       )}
                     </div>
 
-                    <div className="flex flex-col gap-2">
-                      <label className="text-xs font-extrabold text-brand-950 uppercase tracking-wide flex items-center gap-1.5">
-                        <FaBuilding className="text-slate-400 text-[10px]" />
-                        <span>Company Name *</span>
-                      </label>
+                    {/* Company */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="font-bold text-slate-700 text-xs">Company / Facility (Optional)</label>
                       <input
                         type="text"
                         {...register("company")}
-                        placeholder="e.g. Elite Builders Ltd"
-                        className={`w-full text-sm px-4 py-3 rounded-xl border ${
-                          errors.company ? "border-red-500 bg-red-50/20 focus:ring-red-500/20" : "border-slate-200 focus:border-brand-800"
-                        } outline-none transition-all focus:ring-4 focus:ring-brand-900/10`}
+                        placeholder="Elite Apparels & Textiles Ltd."
+                        className="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:bg-white transition-all"
                       />
-                      {errors.company && (
-                        <span className="text-red-500 text-[10px] font-bold">{errors.company.message}</span>
-                      )}
                     </div>
                   </div>
 
-                  {/* Service Category */}
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs font-extrabold text-brand-950 uppercase tracking-wide flex items-center gap-1.5">
-                      <FaList className="text-slate-400 text-[10px]" />
-                      <span>Required Service Category *</span>
+                  {/* Target Solution / System Scope Dropdown (All Active Sub-Services) */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-bold text-slate-700 text-xs">
+                      Target Solution / System Scope *
                     </label>
                     <select
-                      {...register("service")}
-                      className={`w-full text-sm px-4 py-3 rounded-xl border bg-white ${
-                        errors.service ? "border-red-500 bg-red-50/20 focus:ring-red-500/20" : "border-slate-200 focus:border-brand-800"
-                      } outline-none transition-all focus:ring-4 focus:ring-brand-900/10`}
+                      {...register("targetSolution")}
+                      className="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:bg-white transition-all font-medium text-slate-800"
                     >
-                      <option value="">Select a Category</option>
-                      <option value="hvac">HVAC Systems (Heating, Ventilation & AC)</option>
-                      <option value="fire">Fire Detection & Protection System (FDPS)</option>
-                      <option value="gas">Gas & Utility Distribution System (GUDS)</option>
-                      <option value="power">Power Distribution & Control Panels</option>
-                      <option value="electrical">Electrical & Lighting Systems</option>
-                      <option value="automation">Industrial Building Automation (PLC/BMS)</option>
-                      <option value="plumbing">Water Supply & Drainage Systems</option>
-                      <option value="water">Water Treatment Systems (ETP/STP/RO)</option>
-                      <option value="solar">Renewable & Solar Power Solutions</option>
-                      <option value="general">General Corporate Inquiry</option>
+                      <option value="">Select a Target Solution / Sub-Service</option>
+                      {groupedSubServices.map((group) => (
+                        <optgroup key={group.parentTitle} label={group.parentTitle}>
+                          {group.items.map((opt) => (
+                            <option key={opt.slug} value={opt.slug}>
+                              {opt.title}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
                     </select>
-                    {errors.service && (
-                      <span className="text-red-500 text-[10px] font-bold">{errors.service.message}</span>
+                    {errors.targetSolution && (
+                      <span className="text-red-500 text-[11px] font-semibold">{errors.targetSolution.message}</span>
                     )}
                   </div>
 
-                  {/* Message Detail */}
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs font-extrabold text-brand-950 uppercase tracking-wide flex items-center gap-1.5">
-                      <FaBriefcase className="text-slate-400 text-[10px]" />
-                      <span>Project Details & Scope *</span>
+                  {/* Targeted Sector Dropdown */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-bold text-slate-700 text-xs">
+                      Targeted Sector *
                     </label>
+                    <select
+                      {...register("targetedSector")}
+                      className="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:bg-white transition-all font-medium text-slate-800"
+                    >
+                      <option value="">Select a Targeted Sector</option>
+                      <option value="Residential">Residential</option>
+                      <option value="Commercial">Commercial</option>
+                      <option value="Industrial">Industrial</option>
+                    </select>
+                    {errors.targetedSector && (
+                      <span className="text-red-500 text-[11px] font-semibold">{errors.targetedSector.message}</span>
+                    )}
+                  </div>
+
+                  {/* Required Engineering Actions (Tick Marks) */}
+                  {availableKeyActions.length > 0 && (
+                    <div className="flex flex-col gap-2 pt-1 pb-1">
+                      <div className="flex items-center justify-between">
+                        <label className="font-bold text-slate-700 text-xs">
+                          Required Key Actions (Select to customize scope):
+                        </label>
+                        <span className="text-[11px] font-semibold text-blue-600">
+                          {selectedActions.length} of {availableKeyActions.length} selected
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {availableKeyActions.map((title) => {
+                          const isChecked = selectedActions.includes(title);
+                          return (
+                            <button
+                              key={title}
+                              type="button"
+                              onClick={() => toggleAction(title)}
+                              className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
+                                isChecked
+                                  ? "bg-blue-50/80 border-blue-500/80 text-blue-950 font-bold shadow-xs"
+                                  : "bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300"
+                              }`}
+                            >
+                              <div
+                                className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 transition-colors ${
+                                  isChecked
+                                    ? "bg-blue-600 text-white"
+                                    : "border border-slate-300 bg-white"
+                                }`}
+                              >
+                                {isChecked && <FaCheck className="text-[9px]" />}
+                              </div>
+                              <span className="text-xs truncate">{title}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Technical Details & Specifications */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-bold text-slate-700 text-xs">Technical Details &amp; Specifications *</label>
                     <textarea
-                      rows={5}
+                      rows={3}
                       {...register("message")}
-                      placeholder="Please outline system specifications, project location, or estimation requirements..."
-                      className={`w-full text-sm px-4 py-3 rounded-xl border ${
-                        errors.message ? "border-red-500 bg-red-50/20 focus:ring-red-500/20" : "border-slate-200 focus:border-brand-800"
-                      } outline-none transition-all focus:ring-4 focus:ring-brand-900/10 resize-none`}
+                      placeholder={
+                        selectedSubOption
+                          ? `e.g. Project capacity, site location, required flow rate / load, or specific technical requirements for ${selectedSubOption.title}...`
+                          : "e.g. Project capacity, site location, required flow rate / load, or specific technical requirements..."
+                      }
+                      className="w-full bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:bg-white transition-all resize-none"
                     />
                     {errors.message && (
-                      <span className="text-red-500 text-[10px] font-bold">{errors.message.message}</span>
+                      <span className="text-red-500 text-[11px] font-semibold">{errors.message.message}</span>
                     )}
                   </div>
 
@@ -444,18 +576,15 @@ export default function ContactClient() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="mt-2 w-full flex items-center justify-center gap-2.5 bg-brand-950 hover:bg-brand-900 text-white font-bold text-sm py-4 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-75 disabled:cursor-not-allowed group"
+                    className="w-full bg-brand-950 hover:bg-accent hover:text-brand-950 text-white font-extrabold py-3.5 rounded-xl transition-all flex justify-center items-center gap-2 shadow-lg active:scale-95 text-sm mt-2 disabled:opacity-75 disabled:cursor-not-allowed"
                   >
                     {isSubmitting ? (
                       <>
-                        <FaSpinner className="text-accent text-sm animate-spin" />
-                        <span>Validating & Sending Request...</span>
+                        <FaHourglassHalf className="animate-spin text-sm" />
+                        <span>Generating Proposal...</span>
                       </>
                     ) : (
-                      <>
-                        <span>Submit BOQ Request</span>
-                        <FaPaperPlane className="text-accent text-[11px] group-hover:translate-x-1 group-hover:-translate-y-0.5 transition-transform" />
-                      </>
+                      <span>Request Engineered BOQ Proposal</span>
                     )}
                   </button>
                 </motion.form>
@@ -464,22 +593,28 @@ export default function ContactClient() {
                   key="success-card"
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="bg-emerald-50/50 border border-emerald-200/80 p-8 rounded-3xl text-center flex flex-col items-center gap-4 my-8"
+                  exit={{ opacity: 0 }}
+                  className="flex flex-col items-center text-center p-8 bg-emerald-50 rounded-2xl border border-emerald-200 my-4"
                 >
-                  <div className="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md animate-bounce">
-                    <FaCheckCircle className="text-3xl" />
+                  <div className="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center mb-3 shadow-md text-xl">
+                    <FaThumbsUp />
                   </div>
-                  <div className="flex flex-col gap-1.5 max-w-md">
-                    <h3 className="font-heading font-extrabold text-brand-950 text-lg sm:text-xl">
-                      Inquiry Received Successfully!
-                    </h3>
-                    <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-                      Thank you for contacting Elite Standard Limited. Our technical engineering division has logged your request and will follow up with you within one business day.
-                    </p>
-                  </div>
+                  <h3 className="font-heading font-extrabold text-emerald-950 text-base sm:text-lg mb-1">
+                    Inquiry Received Successfully!
+                  </h3>
+                  <p className="text-xs sm:text-sm text-emerald-800 leading-relaxed mb-5 max-w-md">
+                    Thank you for reaching out
+                    {submittedTitle ? (
+                      <>
+                        {" "}
+                        regarding <strong>{submittedTitle}</strong>
+                      </>
+                    ) : null}
+                    . Our senior engineering estimator will analyze your requirement and contact you within 24 hours.
+                  </p>
                   <button
                     onClick={() => setSubmitSuccess(false)}
-                    className="mt-2 bg-brand-950 hover:bg-brand-900 text-white font-bold text-xs px-6 py-2.5 rounded-lg transition-colors border border-brand-900"
+                    className="text-xs sm:text-sm bg-white text-emerald-900 border border-emerald-300 font-bold px-5 py-2.5 rounded-xl hover:bg-emerald-100 transition-colors shadow-sm"
                   >
                     Submit Another Inquiry
                   </button>
