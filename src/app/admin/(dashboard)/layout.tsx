@@ -27,6 +27,7 @@ import {
   FaSnowflake,
   FaBolt,
   FaWater,
+  FaShieldAlt,
 } from "react-icons/fa";
 
 function AdminDashboardLayoutContent({
@@ -152,6 +153,12 @@ function AdminDashboardLayoutContent({
       href: "/admin/clients",
       icon: FaHandshake,
       badge: "Corporate",
+    },
+    {
+      label: "Privacy & Terms",
+      href: "/admin/legal",
+      icon: FaShieldAlt,
+      badge: "Legal",
     },
   ];
 
