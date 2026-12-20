@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { servicesData } from "@/lib/mockData";
 import {
   FaPhoneAlt,
   FaEnvelope,
@@ -17,12 +18,100 @@ import {
   FaDownload,
 } from "react-icons/fa";
 
+interface FooterCoreLink {
+  title: string;
+  href: string;
+  category: string;
+}
+
+const PILLAR_ORDER: Record<string, number> = {
+  mechanical: 0,
+  electrical: 1,
+  plumbing: 2,
+};
+
+function formatFooterServiceTitle(title: string): string {
+  return String(title || "").replace(/\s*[-–—]\s*[A-Z0-9]{2,8}$/, "").trim();
+}
+
+const DEFAULT_FOOTER_CORE_SERVICES: FooterCoreLink[] = [
+  { title: "Heating, Ventilation & Air Conditioning", href: "/services/mechanical/hvac", category: "mechanical" },
+  { title: "Fire Detection & Protection System", href: "/services/mechanical/fdps", category: "mechanical" },
+  { title: "Gas & Utility Distribution System", href: "/services/mechanical/guds", category: "mechanical" },
+  { title: "Power Distribution & Control Panel", href: "/services/electrical/pdcp", category: "electrical" },
+  { title: "Energy-Efficient Lighting Systems", href: "/services/electrical/eels", category: "electrical" },
+  { title: "Industrial and Building Automation", href: "/services/electrical/iba", category: "electrical" },
+  { title: "Water Supply & Drainage System", href: "/services/plumbing/wsds", category: "plumbing" },
+  { title: "Water Treatment Solutions", href: "/services/plumbing/wts", category: "plumbing" },
+  { title: "Rainwater Harvesting Systems", href: "/services/plumbing/rhs", category: "plumbing" },
+];
+
 export default function Footer() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
+  const [coreLinks, setCoreLinks] = useState<FooterCoreLink[]>(DEFAULT_FOOTER_CORE_SERVICES);
+
+  useEffect(() => {
+    fetch("/api/services", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data?.success || !Array.isArray(data.services)) return;
+        const hiddenSet = new Set<string>(
+          Array.isArray(data.disabledSlugs)
+            ? data.disabledSlugs.map((s: string) => String(s).toLowerCase())
+            : []
+        );
+
+        const dbCores = data.services.filter(
+          (s: any) => !String(s?.code || "").startsWith("ESL-MEP-")
+        );
+
+        const merged: FooterCoreLink[] = [];
+        const seenSlugs = new Set<string>();
+
+        servicesData.forEach((mockCore) => {
+          const lowerSlug = mockCore.slug.toLowerCase();
+          if (hiddenSet.has(lowerSlug)) return;
+          const dbMatch = dbCores.find(
+            (r: any) =>
+              String(r.slug || "").toLowerCase() === lowerSlug ||
+              String(r.code || "").toUpperCase() === mockCore.code.toUpperCase()
+          );
+          const effective = dbMatch || mockCore;
+          const cat = String(effective.category || mockCore.category || "mechanical").toLowerCase();
+          const slug = String(effective.slug || mockCore.slug);
+          seenSlugs.add(lowerSlug);
+          merged.push({
+            title: formatFooterServiceTitle(effective.title),
+            href: `/services/${cat}/${slug}`,
+            category: cat,
+          });
+        });
+
+        dbCores.forEach((dbCustom: any) => {
+          const lowerSlug = String(dbCustom.slug || "").toLowerCase();
+          if (!lowerSlug || seenSlugs.has(lowerSlug) || hiddenSet.has(lowerSlug)) return;
+          seenSlugs.add(lowerSlug);
+          const cat = String(dbCustom.category || "electrical").toLowerCase();
+          merged.push({
+            title: formatFooterServiceTitle(dbCustom.title),
+            href: `/services/${cat}/${dbCustom.slug}`,
+            category: cat,
+          });
+        });
+
+        merged.sort(
+          (a, b) => (PILLAR_ORDER[a.category] ?? 99) - (PILLAR_ORDER[b.category] ?? 99)
+        );
+        if (merged.length > 0) {
+          setCoreLinks(merged);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,51 +280,13 @@ export default function Footer() {
               Core Services
             </h3>
             <ul className="flex flex-col gap-2.5 text-sm text-slate-400">
-              <li>
-                <Link href="/services/hvac" className="hover:text-accent transition-colors">
-                  HVAC Systems Design
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/fdps" className="hover:text-accent transition-colors">
-                  Fire Detection & Protection
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/guds" className="hover:text-accent transition-colors">
-                  Gas & Utility Systems
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/pdcp" className="hover:text-accent transition-colors">
-                  Power Distribution Panels
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/eels" className="hover:text-accent transition-colors">
-                  Electrical & Lighting
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/iba" className="hover:text-accent transition-colors">
-                  Industrial Building Automation
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/wsds" className="hover:text-accent transition-colors">
-                  Water Supply & Drainage
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/wts" className="hover:text-accent transition-colors">
-                  Water Treatment Systems
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/rhs" className="hover:text-accent transition-colors">
-                  Renewable & Solar Solutions
-                </Link>
-              </li>
+              {coreLinks.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className="hover:text-accent transition-colors">
+                    {item.title}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
