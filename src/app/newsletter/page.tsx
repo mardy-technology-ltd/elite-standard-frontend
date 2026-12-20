@@ -19,7 +19,6 @@ import {
   FaBolt,
   FaWater,
   FaSnowflake,
-  FaTimes,
   FaChevronDown,
   FaSearch,
   FaFilePdf,
@@ -55,7 +54,6 @@ const getCategoryIcon = (category: string) => {
 export default function NewsletterPage() {
   const [bulletinList, setBulletinList] = useState<BulletinItem[]>([]);
   const [loadingBulletins, setLoadingBulletins] = useState(true);
-  const [readingModalBulletin, setReadingModalBulletin] = useState<BulletinItem | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
 
@@ -405,14 +403,13 @@ export default function NewsletterPage() {
                       {/* Bottom Controls Aligned to the Left (like Careers Apply & Review) */}
                       <div className="pt-5 border-t border-slate-100 flex flex-col items-start gap-3">
                         <div className="flex flex-wrap items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() => setReadingModalBulletin(bulletin)}
+                          <Link
+                            href={`/newsletter/${encodeURIComponent(bulletin.id)}`}
                             className="inline-flex items-center justify-center gap-2 bg-brand-950 hover:bg-brand-900 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-md hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer"
                           >
                             <FaBookOpen className="text-xs text-amber-400" />
-                            <span>Read Full Article & Insights</span>
-                          </button>
+                            <span>Read Full Article &amp; Insights</span>
+                          </Link>
 
                           {bulletin.pdfUrl ? (
                             <a
@@ -477,14 +474,13 @@ export default function NewsletterPage() {
                                   <FaRegClock className="text-accent" />
                                   <span>{bulletin.readTime || "5 min read"}</span>
                                 </span>
-                                <button
-                                  type="button"
-                                  onClick={() => setReadingModalBulletin(bulletin)}
+                                <Link
+                                  href={`/newsletter/${encodeURIComponent(bulletin.id)}`}
                                   className="inline-flex items-center gap-1.5 text-accent font-bold hover:underline cursor-pointer"
                                 >
                                   <span>Read Details</span>
                                   <FaArrowRight className="text-[10px]" />
-                                </button>
+                                </Link>
                               </div>
                             </div>
                           </div>
@@ -512,14 +508,13 @@ export default function NewsletterPage() {
                                 <FaRegClock className="text-accent" />
                                 <span>{bulletin.readTime || "5 min read"}</span>
                               </span>
-                              <button
-                                type="button"
-                                onClick={() => setReadingModalBulletin(bulletin)}
+                              <Link
+                                href={`/newsletter/${encodeURIComponent(bulletin.id)}`}
                                 className="inline-flex items-center gap-1.5 text-accent font-bold hover:underline cursor-pointer"
                               >
                                 <span>Read Synopsis</span>
                                 <FaArrowRight className="text-[10px]" />
-                              </button>
+                              </Link>
                             </div>
 
                             {/* Subtle decorative background watermark icon */}
@@ -534,115 +529,6 @@ export default function NewsletterPage() {
           </div>
         )}
 
-        {/* FULL ARTICLE & INSIGHTS READER MODAL */}
-        {readingModalBulletin && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
-            <div className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-8 max-h-[85vh] flex flex-col">
-              {/* Header */}
-              <div className="bg-brand-950 text-white p-6 sm:p-8 flex items-start justify-between gap-4 border-b border-brand-900 shrink-0">
-                <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-[10px] font-mono font-extrabold uppercase px-2.5 py-1 rounded-md bg-white/10 text-slate-300 border border-white/10">
-                      {readingModalBulletin.issue}
-                    </span>
-                    <span className="text-[11px] font-semibold text-accent uppercase tracking-wider">
-                      {readingModalBulletin.category}
-                    </span>
-                  </div>
-                  <h3 className="font-heading font-extrabold text-lg sm:text-2xl text-white leading-snug">
-                    {readingModalBulletin.title}
-                  </h3>
-                  <div className="flex items-center gap-4 text-xs text-slate-400 mt-2">
-                    <span className="flex items-center gap-1">
-                      <FaRegCalendarAlt />
-                      <span>{readingModalBulletin.date}</span>
-                    </span>
-                    <span>&bull;</span>
-                    <span className="flex items-center gap-1">
-                      <FaRegClock />
-                      <span>{readingModalBulletin.readTime || "5 min read"}</span>
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => setReadingModalBulletin(null)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-brand-900 transition-colors shrink-0 cursor-pointer"
-                  title="Close Reader"
-                >
-                  <FaTimes className="text-lg" />
-                </button>
-              </div>
-
-              {/* Scrollable Body */}
-              <div className="p-6 sm:p-8 overflow-y-auto space-y-6">
-                <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
-                    Executive Synopsis / Summary
-                  </h4>
-                  <p className="text-slate-700 text-sm leading-relaxed whitespace-pre-line bg-slate-50 p-5 rounded-2xl border border-slate-100">
-                    {readingModalBulletin.summary}
-                  </p>
-                </div>
-
-                {readingModalBulletin.highlights && readingModalBulletin.highlights.length > 0 && (
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                        Key Engineering Insights ({readingModalBulletin.highlights.length} Technical Points)
-                      </h4>
-                    </div>
-
-                    <div className="space-y-3 bg-white p-5 rounded-2xl border border-slate-200">
-                      {readingModalBulletin.highlights.map((point, pIdx) => (
-                        <div key={pIdx} className="flex items-start gap-3 text-xs sm:text-sm text-slate-800 leading-relaxed">
-                          <FaCheckCircle className="text-emerald-500 text-sm mt-0.5 shrink-0" />
-                          <span>{point}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Modal Footer */}
-              <div className="p-4 sm:p-6 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-4 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setReadingModalBulletin(null)}
-                  className="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl transition-colors cursor-pointer"
-                >
-                  Close Reader
-                </button>
-
-                {readingModalBulletin.pdfUrl ? (
-                  <a
-                    href={readingModalBulletin.pdfUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-brand-950 hover:bg-brand-900 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-md transition-all cursor-pointer"
-                  >
-                    <FaDownload className="text-xs" />
-                    <span>Download Full Engineering Document (PDF)</span>
-                  </a>
-                ) : (
-                  <a
-                    href="#subscribe"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setReadingModalBulletin(null);
-                      window.scrollTo({ top: 200, behavior: "smooth" });
-                    }}
-                    className="inline-flex items-center gap-2 bg-accent hover:bg-amber-600 text-brand-950 font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-md transition-all cursor-pointer"
-                  >
-                    <span>Subscribe to Receive Complete Whitepaper</span>
-                    <FaArrowRight className="text-xs" />
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
       </section>
 
       {/* 4. Contact / Custom BOQ Banner */}

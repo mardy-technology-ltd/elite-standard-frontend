@@ -954,7 +954,7 @@ export default function AdminNewsletterPage() {
                         <td className="px-4 py-3 align-top text-right">
                           <div className="inline-flex items-center gap-1.5">
                             <Link
-                              href="/newsletter"
+                              href={`/newsletter/${encodeURIComponent(b.id)}`}
                               target="_blank"
                               title="View on Newsletter Page"
                               className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
