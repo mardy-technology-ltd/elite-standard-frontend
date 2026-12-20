@@ -4,11 +4,10 @@ import React, { useState, useEffect, useMemo, Suspense, useCallback } from "reac
 import Link from "next/link";
 import Image from "next/image";
 import { servicesData } from "@/lib/mockData";
-import CoreServiceModal, {
+import type {
   CoreGallerySlide,
   NestedSubServiceDraft,
 } from "./CoreServiceModal";
-import SubServiceModal, { SubServiceModalInitial } from "./SubServiceModal";
 import {
   FaSnowflake,
   FaBolt,
@@ -363,21 +362,12 @@ function ManageSolutionsDashboard() {
   const [togglingKeys, setTogglingKeys] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  // Core Service (PDCP-level) Create Modal
-  const [coreModalOpen, setCoreModalOpen] = useState(false);
-
   // Delete Confirmation Warning Modal
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<
     | { type: "core"; core: CoreServiceGroup; childCount: number; childTitles: string[]; linkedProductsCount: number }
     | { type: "sub"; card: SubServiceCardItem; linkedProductsCount: number }
     | null
   >(null);
-
-  // Sub-Service (card-level) Modal
-  const [subModalOpen, setSubModalOpen] = useState(false);
-  const [editingSubInitial, setEditingSubInitial] = useState<SubServiceModalInitial | null>(null);
-  const [subModalDefaultCat, setSubModalDefaultCat] = useState<"mechanical" | "electrical" | "plumbing">("mechanical");
-  const [subModalDefaultParent, setSubModalDefaultParent] = useState<string>("hvac");
 
   const showToast = (type: "success" | "error", message: string) => {
     setToast({ type, message });
@@ -846,11 +836,6 @@ function ManageSolutionsDashboard() {
       });
   }, [coreServices, subServiceCards, filteredCards, disabledSlugs, activePillar, statusFilter, searchQuery]);
 
-  // Open Core Service Modal (Add New PDCP-level Core Service)
-  const openCreateCoreModal = () => {
-    setCoreModalOpen(true);
-  };
-
   const handleDeleteCoreService = (core: CoreServiceGroup) => {
     const children = subServiceCards.filter((c) => c.parentCoreSlug === core.slug);
     setDeleteConfirmTarget({
@@ -923,92 +908,6 @@ function ManageSolutionsDashboard() {
       }
     } catch (err: any) {
       showToast("error", err.message);
-    } finally {
-      setSavingAction(false);
-    }
-  };
-
-  // Sub-Service Modal handlers
-  const openAddSubModal = (coreSlug?: string) => {
-    const defaultCore =
-      coreServices.find((c) => c.slug === coreSlug) ||
-      coreServices.find((c) => activePillar === "all" || c.category === activePillar) ||
-      coreServices[0];
-
-    setEditingSubInitial(null);
-    setSubModalDefaultCat(defaultCore?.category || "mechanical");
-    setSubModalDefaultParent(defaultCore?.slug || "hvac");
-    setSubModalOpen(true);
-  };
-
-  const handleSaveSubFromModal = async ({
-    parentCoreSlug,
-    subService,
-    standaloneDbId,
-    isEdit,
-    originalId,
-    originalSlug,
-  }: {
-    parentCoreSlug: string;
-    subService: NestedSubServiceDraft;
-    standaloneDbId?: string;
-    isEdit: boolean;
-    originalId?: string;
-    originalSlug?: string;
-  }) => {
-    const targetCore = coreServices.find((c) => c.slug === parentCoreSlug);
-    if (!targetCore) {
-      throw new Error("Please select a valid Parent Core Service.");
-    }
-
-    let nextSubs: NestedSubServiceDraft[];
-    if (isEdit) {
-      const existsInParent = targetCore.rawSubServices.some(
-        (s) => s.id === originalId || s.slug === originalSlug
-      );
-      nextSubs = existsInParent
-        ? targetCore.rawSubServices.map((s) =>
-            s.id === originalId || s.slug === originalSlug ? { ...s, ...subService } : s
-          )
-        : [...targetCore.rawSubServices, subService];
-    } else {
-      nextSubs = [...targetCore.rawSubServices, subService];
-    }
-
-    setSavingAction(true);
-    try {
-      await persistCoreSubServices(targetCore, nextSubs);
-
-      if (standaloneDbId) {
-        await fetch(`/api/admin/manage-services/sub-service/${standaloneDbId}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title: subService.title,
-            subtitle: subService.subtitle,
-            shortDescription: subService.shortDesc,
-            fullDescription: subService.fullDesc,
-            bannerImage: subService.image,
-            sliderImages: subService.sliderImages,
-            features: subService.features,
-            problems: subService.problems,
-            solutions: subService.solutions,
-            faqs: subService.faqs,
-            sectors: subService.sectors,
-            parentFlagshipSlug: targetCore.slug,
-          }),
-        });
-      }
-
-      setSubModalOpen(false);
-      setEditingSubInitial(null);
-      showToast(
-        "success",
-        isEdit
-          ? `Updated "${subService.title}" in Supabase!`
-          : `Added "${subService.title}" under ${targetCore.code} in Supabase!`
-      );
-      await loadServicesFromDb(true);
     } finally {
       setSavingAction(false);
     }
@@ -1214,24 +1113,26 @@ function ManageSolutionsDashboard() {
           </div>
 
           {/* Add Core Service (PDCP-level) */}
-          <button
-            type="button"
-            onClick={openCreateCoreModal}
+          <Link
+            href={`/admin/manage-solusions/new-core${
+              activePillar !== "all" ? `?category=${encodeURIComponent(activePillar)}` : ""
+            }`}
             className="px-3.5 py-2 rounded-xl bg-[#111B2E] hover:bg-[#182642] text-amber-300 hover:text-amber-200 text-xs font-extrabold border border-amber-500/30 transition-all flex items-center gap-1.5 active:scale-95 shadow-sm"
           >
             <FaPlus className="text-[10px]" />
             <span>Add Core Service</span>
-          </button>
+          </Link>
 
           {/* Add Sub-Service */}
-          <button
-            type="button"
-            onClick={() => openAddSubModal()}
+          <Link
+            href={`/admin/manage-solusions/new${
+              activePillar !== "all" ? `?category=${encodeURIComponent(activePillar)}` : ""
+            }`}
             className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold transition-all flex items-center gap-2 shadow-lg shadow-blue-600/30 active:scale-95"
           >
             <FaPlus className="text-[11px]" />
             <span>Add Sub-Service</span>
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -1844,14 +1745,15 @@ function ManageSolutionsDashboard() {
                         <p className="text-xs sm:text-sm text-slate-400">
                           No Sub-Services added under <strong>{core.title}</strong> yet.
                         </p>
-                        <button
-                          type="button"
-                          onClick={() => openAddSubModal(core.slug)}
+                        <Link
+                          href={`/admin/manage-solusions/new?parent=${encodeURIComponent(
+                            core.slug
+                          )}&category=${encodeURIComponent(core.category)}`}
                           className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-md"
                         >
                           <FaPlus className="text-[10px]" />
                           <span>Add First {core.code} Sub-Service</span>
-                        </button>
+                        </Link>
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -2000,57 +1902,7 @@ function ManageSolutionsDashboard() {
       )}
 
       {/* ============================================================== */}
-      {/* 5. CREATE CORE SERVICE MODAL (PDCP STRUCTURE) */}
-      {/* ============================================================== */}
-      {coreModalOpen && (
-        <CoreServiceModal
-          defaultCategory={activePillar !== "all" ? activePillar : "electrical"}
-          onClose={() => {
-            setCoreModalOpen(false);
-          }}
-          onSuccess={async (saved, mode) => {
-            setCoreModalOpen(false);
-            showToast(
-              "success",
-              mode === "create"
-                ? `Created new Core Service "${saved.title}" in Supabase!`
-                : `Updated Core Service "${saved.title}" in Supabase!`
-            );
-            await loadServicesFromDb(true);
-          }}
-        />
-      )}
-
-      {/* ============================================================== */}
-      {/* 6. FULL 4-TAB SUB-SERVICE MODAL */}
-      {/* ============================================================== */}
-      {subModalOpen && (
-        <SubServiceModal
-          initialData={editingSubInitial}
-          coreOptions={coreServices.map((c) => ({
-            id: c.id,
-            slug: c.slug,
-            code: c.code,
-            title: c.title,
-            category: c.category,
-            bannerImage: c.bannerImage,
-            compliance: c.compliance,
-            problems: c.problems,
-            solutions: c.solutions,
-            faqs: c.faqs,
-          }))}
-          defaultCategory={subModalDefaultCat}
-          defaultParentSlug={subModalDefaultParent}
-          onClose={() => {
-            setSubModalOpen(false);
-            setEditingSubInitial(null);
-          }}
-          onSave={handleSaveSubFromModal}
-        />
-      )}
-
-      {/* ============================================================== */}
-      {/* 7. DELETE WARNING & CONFIRMATION MODAL */}
+      {/* 5. DELETE WARNING & CONFIRMATION MODAL */}
       {/* ============================================================== */}
       {deleteConfirmTarget && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
